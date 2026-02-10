@@ -1,0 +1,198 @@
+
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useApp } from '../context/AppContext';
+import { generateVocabTopic, generateGrammarTopic } from '../services/geminiService';
+import { VocabItem } from '../types';
+
+const GrammarVocab: React.FC = () => {
+  const { theme, language } = useApp();
+  const [mode, setMode] = useState<'Vocab' | 'Grammar'>('Vocab');
+  const [activeTopic, setActiveTopic] = useState<string | null>(null);
+  const [dataList, setDataList] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  const t = {
+    ru: {
+      title: "Grammar & Vocab 📘",
+      subtitle: "Изучайте правила и продвинутые слова с объяснением от AI",
+      selectTopic: "Выберите тему",
+      loading: "AI подбирает лучшие материалы...",
+      instruction: "Наведите курсор на карточку, чтобы увидеть детали.",
+      empty: "Выберите тему слева, чтобы начать изучение",
+      tabs: { vocab: "Словарный запас", grammar: "Грамматика" },
+      vocabTopics: [
+        { title: "Образование", key: "Education", icon: "🎓" },
+        { title: "Технологии", key: "Technology", icon: "💻" },
+        { title: "Экология", key: "Environment", icon: "🌿" },
+        { title: "Общество", key: "Society", icon: "👥" },
+        { title: "Здоровье", key: "Health", icon: "🏥" },
+        { title: "Бизнес", key: "Business", icon: "💼" },
+        { title: "Искусство", key: "Art", icon: "🎨" },
+        { title: "Путешествия", key: "Travel", icon: "✈️" }
+      ],
+      grammarTopics: [
+        { title: "Tenses (Времена)", key: "Tenses", icon: "⏳" },
+        { title: "Passive Voice", key: "Passive Voice", icon: "🔄" },
+        { title: "Conditionals", key: "Conditionals", icon: "❓" },
+        { title: "Relative Clauses", key: "Relative Clauses", icon: "🔗" },
+        { title: "Modals", key: "Modal Verbs", icon: "💡" },
+        { title: "Articles", key: "Articles", icon: "📝" },
+        { title: "Prepositions", key: "Prepositions", icon: "📍" },
+        { title: "Complex Sentences", key: "Complex Structures", icon: "🏗️" }
+      ]
+    },
+    kk: {
+      title: "Грамматика және Сөздік 📘",
+      subtitle: "AI көмегімен күрделі сөздер мен ережелерді үйреніңіз",
+      selectTopic: "Тақырыпты таңдаңыз",
+      loading: "AI сіз үшін ең жақсы материалдарды таңдауда...",
+      instruction: "Мәліметтерді көру үшін курсорды үстіне апарыңыз.",
+      empty: "Оқуды бастау үшін сол жақтан тақырыпты таңдаңыз",
+      tabs: { vocab: "Сөздік қор", grammar: "Грамматика" },
+      vocabTopics: [
+        { title: "Білім", key: "Education", icon: "🎓" },
+        { title: "Технология", key: "Technology", icon: "💻" },
+        { title: "Экология", key: "Environment", icon: "🌿" },
+        { title: "Қоғам", key: "Society", icon: "👥" },
+        { title: "Денсаулық", key: "Health", icon: "🏥" },
+        { title: "Бизнес", key: "Business", icon: "💼" },
+        { title: "Өнер", key: "Art", icon: "🎨" },
+        { title: "Саяхат", key: "Travel", icon: "✈️" }
+      ],
+      grammarTopics: [
+        { title: "Шақтар (Tenses)", key: "Tenses", icon: "⏳" },
+        { title: "Ырықсыз етіс", key: "Passive Voice", icon: "🔄" },
+        { title: "Шартты сөйлемдер", key: "Conditionals", icon: "❓" },
+        { title: "Салыстырмалы сөйлем", key: "Relative Clauses", icon: "🔗" },
+        { title: "Модальді етістіктер", key: "Modal Verbs", icon: "💡" },
+        { title: "Артикльдер", key: "Articles", icon: "📝" },
+        { title: "Предлогтар", key: "Prepositions", icon: "📍" },
+        { title: "Күрделі құрылымдар", key: "Complex Structures", icon: "🏗️" }
+      ]
+    }
+  }[language];
+
+  const handleLearnTopic = async (topicKey: string) => {
+    setActiveTopic(topicKey);
+    setLoading(true);
+    setDataList([]);
+    try {
+      const data = mode === 'Vocab' 
+        ? await generateVocabTopic(topicKey) 
+        : await generateGrammarTopic(topicKey);
+      setDataList(data);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const currentTopics = mode === 'Vocab' ? t.vocabTopics : t.grammarTopics;
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-12">
+      <header className="mb-12 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+        <div>
+          <h2 className={`text-4xl font-black mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{t.title}</h2>
+          <p className="opacity-50 font-medium">{t.subtitle}</p>
+        </div>
+        <div className={`flex rounded-2xl p-1.5 border ${theme === 'dark' ? 'bg-[#1e293b] border-slate-700' : 'bg-slate-100 border-slate-200'}`}>
+          <button 
+            onClick={() => { setMode('Vocab'); setDataList([]); setActiveTopic(null); }}
+            className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${mode === 'Vocab' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'}`}
+          >
+            {t.tabs.vocab}
+          </button>
+          <button 
+            onClick={() => { setMode('Grammar'); setDataList([]); setActiveTopic(null); }}
+            className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${mode === 'Grammar' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'}`}
+          >
+            {t.tabs.grammar}
+          </button>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div className="lg:col-span-1">
+          <h3 className="text-xs font-black uppercase tracking-widest opacity-50 mb-6 ml-2">{t.selectTopic}</h3>
+          <div className="grid grid-cols-1 gap-2 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+            {currentTopics.map(topic => (
+              <button
+                key={topic.key}
+                onClick={() => handleLearnTopic(topic.key)}
+                className={`flex items-center gap-4 p-4 rounded-xl border transition-all text-left ${activeTopic === topic.key ? 'bg-blue-600 border-blue-600 text-white shadow-lg' : (theme === 'dark' ? 'bg-[#1e293b] border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 hover:bg-slate-50')}`}
+              >
+                <span className="text-xl">{topic.icon}</span>
+                <span className="font-bold text-sm">{topic.title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="lg:col-span-3">
+          {loading ? (
+            <div className="h-[400px] flex flex-col items-center justify-center space-y-4">
+              <div className="w-10 h-10 border-4 border-blue-600/20 border-t-blue-600 rounded-full animate-spin" />
+              <p className="font-bold opacity-50">{t.loading}</p>
+            </div>
+          ) : dataList.length > 0 ? (
+            <div className="space-y-8">
+              <h3 className="text-2xl font-black uppercase tracking-tighter text-blue-500">
+                # {activeTopic} {mode === 'Vocab' ? 'Vocabulary' : 'Rules'}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {dataList.map((item, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    onMouseEnter={() => setHoveredIndex(i)}
+                    onMouseLeave={() => setHoveredIndex(null)}
+                    className={`relative h-44 rounded-[2rem] border transition-all cursor-help flex flex-col items-center justify-center p-6 text-center overflow-hidden ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}
+                  >
+                    <p className="text-[9px] font-black uppercase tracking-widest text-blue-500 mb-2">{mode === 'Vocab' ? 'Word' : 'Rule'} {i+1}</p>
+                    <h4 className="text-lg font-black tracking-tight leading-tight">{mode === 'Vocab' ? item.word : item.rule}</h4>
+                    
+                    <AnimatePresence>
+                      {hoveredIndex === i && (
+                        <motion.div
+                          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                          className={`absolute inset-0 z-20 p-5 rounded-[2rem] flex flex-col justify-start text-left overflow-y-auto bg-slate-900 text-white custom-scrollbar-small`}
+                        >
+                          <div className="mb-3">
+                            <p className="text-[8px] font-black text-blue-400 uppercase mb-1 tracking-widest">Объяснение</p>
+                            <p className="text-[11px] leading-tight opacity-90">{item.explanation}</p>
+                          </div>
+                          <div>
+                            <p className="text-[8px] font-black text-blue-400 uppercase mb-1 tracking-widest">Пример</p>
+                            <p className="text-[11px] italic leading-tight opacity-80">"{item.example}"</p>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                ))}
+              </div>
+              <p className="text-center text-[10px] opacity-40 italic">{t.instruction}</p>
+            </div>
+          ) : (
+            <div className={`h-[500px] border-2 border-dashed rounded-[3rem] flex flex-col items-center justify-center p-12 text-center ${theme === 'dark' ? 'border-slate-800' : 'border-slate-200'} opacity-20`}>
+              <span className="text-6xl mb-6">{mode === 'Vocab' ? '📖' : '🏗️'}</span>
+              <p className="text-xl font-bold">{t.empty}</p>
+            </div>
+          )}
+        </div>
+      </div>
+      <style>{`
+        .custom-scrollbar-small::-webkit-scrollbar { width: 3px; }
+        .custom-scrollbar-small::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.4); border-radius: 10px; }
+      `}</style>
+    </div>
+  );
+};
+
+export default GrammarVocab;

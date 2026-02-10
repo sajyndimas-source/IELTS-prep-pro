@@ -1,0 +1,279 @@
+
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { motion, AnimatePresence } from 'framer-motion';
+import { generateReadingTask, getReadingAnalysis } from '../services/geminiService';
+import { ReadingTask } from '../types';
+
+const ReadingPractice: React.FC = () => {
+  const { theme, language } = useApp();
+  const [fontSize, setFontSize] = useState<number>(18);
+  const [task, setTask] = useState<ReadingTask | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [analysisLoading, setAnalysisLoading] = useState<boolean>(false);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [score, setScore] = useState<number>(0);
+  const [aiFeedback, setAiFeedback] = useState<string>('');
+  const [showConfig, setShowConfig] = useState<boolean>(true);
+
+  // Task Config
+  const [difficulty, setDifficulty] = useState<string>('Medium');
+  const [qCount, setQCount] = useState<number>(3);
+
+  const startTask = async () => {
+    setShowConfig(false);
+    setLoading(true);
+    setIsSubmitted(false);
+    setAnswers({});
+    setAiFeedback('');
+    try {
+      const newTask = await generateReadingTask(difficulty, qCount);
+      setTask(newTask);
+    } catch (error) {
+      console.error("Failed to fetch reading task:", error);
+      alert("Не удалось сгенерировать задание. Попробуйте еще раз.");
+      setShowConfig(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSelectOption = (questionId: number, optionId: string) => {
+    if (isSubmitted) return;
+    setAnswers(prev => ({ ...prev, [questionId]: optionId }));
+  };
+
+  const checkAnswers = async () => {
+    if (!task) return;
+    let correctCount = 0;
+    const errors: any[] = [];
+
+    task.questions.forEach(q => {
+      const isCorrect = answers[q.id] === q.correctAnswer;
+      if (isCorrect) {
+        correctCount++;
+      } else {
+        errors.push({
+          question: q.question,
+          userAnswer: answers[q.id] || 'No answer',
+          correctAnswer: q.correctAnswer
+        });
+      }
+    });
+
+    setScore(correctCount);
+    setIsSubmitted(true);
+    
+    setAnalysisLoading(true);
+    try {
+      const feedback = await getReadingAnalysis(correctCount, task.questions.length, task.passage, errors);
+      setAiFeedback(feedback);
+    } catch (e) {
+      setAiFeedback("Ваш результат сохранен. Продолжайте тренировки!");
+    } finally {
+      setAnalysisLoading(false);
+    }
+  };
+
+  const difficultyInfo = {
+    Easy: {
+      label: language === 'ru' ? 'Легко' : 'Оңай',
+      desc: language === 'ru' ? 'General Training (бытовые темы)' : 'General Training (күнделікті тақырыптар)',
+      icon: '🌿'
+    },
+    Medium: {
+      label: language === 'ru' ? 'Средне' : 'Орташа',
+      desc: language === 'ru' ? 'Статьи из газет и журналов' : 'Газет пен журнал мақалалары',
+      icon: '📰'
+    },
+    Hard: {
+      label: language === 'ru' ? 'Сложно' : 'Қиын',
+      desc: language === 'ru' ? 'IELTS Academic (научные тексты)' : 'IELTS Academic (ғылыми мәтіндер)',
+      icon: '🎓'
+    }
+  };
+
+  if (showConfig) {
+    return (
+      <div className="min-h-[calc(100vh-80px)] flex items-center justify-center p-4">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className={`w-full max-w-2xl p-6 md:p-12 rounded-[2.5rem] md:rounded-[3.5rem] border shadow-2xl ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}
+        >
+          <div className="text-center mb-10">
+            <span className="text-5xl md:text-6xl mb-6 block">📖</span>
+            <h2 className="text-3xl md:text-4xl font-black mb-3">Reading Practice</h2>
+            <p className="text-slate-500 text-sm md:text-base opacity-70">
+              {language === 'ru' ? 'Выберите параметры вашего следующего текста' : 'Келесі мәтіннің параметрлерін таңдаңыз'}
+            </p>
+          </div>
+
+          <div className="space-y-8">
+            <section>
+              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 mb-4 ml-2">
+                {language === 'ru' ? 'УРОВЕНЬ СЛОЖНОСТИ' : 'КҮРДЕЛІЛІК ДЕҢГЕЙІ'}
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {['Easy', 'Medium', 'Hard'].map(level => {
+                  const info = difficultyInfo[level as keyof typeof difficultyInfo];
+                  return (
+                    <button 
+                      key={level}
+                      onClick={() => setDifficulty(level)}
+                      className={`group p-5 rounded-3xl text-left transition-all border-2 flex flex-col gap-2 ${
+                        difficulty === level 
+                          ? 'bg-blue-600 border-blue-500 text-white shadow-xl shadow-blue-500/20' 
+                          : (theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-600' : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300')
+                      }`}
+                    >
+                      <span className="text-2xl group-hover:scale-110 transition-transform mb-1">{info.icon}</span>
+                      <span className="font-black text-sm">{info.label}</span>
+                      <span className={`text-[10px] leading-tight opacity-60 ${difficulty === level ? 'text-blue-100' : ''}`}>
+                        {info.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section>
+              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 mb-4 ml-2">
+                {language === 'ru' ? 'КОЛИЧЕСТВО ВОПРОСОВ' : 'СҰРАҚТАР САНЫ'}
+              </h4>
+              <div className="grid grid-cols-3 gap-3">
+                {[3, 5, 7].map(count => (
+                  <button 
+                    key={count}
+                    onClick={() => setQCount(count)}
+                    className={`py-4 rounded-2xl text-sm font-black transition-all border-2 ${
+                      qCount === count 
+                        ? 'bg-blue-600 border-blue-500 text-white shadow-lg' 
+                        : (theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-600' : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300')
+                    }`}
+                  >
+                    {count}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <button 
+              onClick={startTask}
+              className="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-xl hover:bg-blue-700 transition-all shadow-xl shadow-blue-900/20 active:scale-95 flex items-center justify-center gap-3 mt-4"
+            >
+              {language === 'ru' ? 'Начать чтение 🚀' : 'Оқуды бастау 🚀'}
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-10 text-center">
+        <motion.div animate={{ rotate: 360 }} transition={{ duration: 2, repeat: Infinity, ease: "linear" }} className="text-6xl mb-8">❄️</motion.div>
+        <h2 className="text-2xl md:text-3xl font-black">
+          {language === 'ru' ? `Генерируем текст уровня ${difficultyInfo[difficulty as keyof typeof difficultyInfo].label}...` : `${difficultyInfo[difficulty as keyof typeof difficultyInfo].label} деңгейлі мәтін жасалуда...`}
+        </h2>
+        <p className="mt-4 opacity-50 font-bold uppercase tracking-widest text-[10px]">AI-Powered Reading Module</p>
+      </div>
+    );
+  }
+
+  if (!task) return null;
+
+  return (
+    <div className={`min-h-screen pt-8 md:pt-12 px-4 md:px-6 pb-24 transition-colors duration-300 ${theme === 'dark' ? 'bg-[#0f172a]' : 'bg-slate-50'}`}>
+      <div className="max-w-6xl mx-auto">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+          <button onClick={() => setShowConfig(true)} className="text-slate-500 hover:text-blue-500 transition-colors flex items-center gap-2 text-xs md:text-sm font-black uppercase tracking-widest">
+            <span>←</span> {language === 'ru' ? 'Настройки' : 'Баптаулар'}
+          </button>
+          <div className="flex items-center gap-4">
+             <div className={`flex rounded-xl overflow-hidden border ${theme === 'dark' ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white shadow-sm'}`}>
+                <button onClick={() => setFontSize(Math.max(14, fontSize - 2))} className="px-4 py-2 hover:bg-blue-500 hover:text-white transition-colors border-r border-inherit font-bold">A-</button>
+                <button onClick={() => setFontSize(Math.min(32, fontSize + 2))} className="px-4 py-2 hover:bg-blue-500 hover:text-white transition-colors font-bold">A+</button>
+             </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-10 items-start">
+          <div className={`lg:sticky lg:top-24 rounded-3xl md:rounded-[2.5rem] shadow-2xl overflow-hidden border ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
+            <div className={`p-6 md:p-8 border-b border-inherit ${theme === 'dark' ? 'bg-slate-800/30' : 'bg-slate-50/50'}`}>
+              <div className="flex items-center justify-between mb-2">
+                 <h1 className="text-xl md:text-2xl font-black">{task.title}</h1>
+                 <span className="text-2xl">{difficultyInfo[difficulty as keyof typeof difficultyInfo].icon}</span>
+              </div>
+              <p className="text-[10px] text-blue-500 uppercase font-black tracking-[0.2em]">IELTS {difficulty} Level Practice</p>
+            </div>
+            <div className="p-6 md:p-10 max-h-[50vh] lg:max-h-[60vh] overflow-y-auto custom-scrollbar" style={{ fontSize: `${fontSize}px` }}>
+              <div className="leading-relaxed space-y-4 md:space-y-6 opacity-90 font-serif">
+                {task.passage.split('\n').map((para, i) => <p key={i}>{para}</p>)}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4 md:space-y-6">
+            {task.questions.map((q, qIdx) => (
+              <div key={q.id} className={`rounded-3xl md:rounded-[2.5rem] shadow-lg p-6 md:p-8 border transition-all ${isSubmitted ? (answers[q.id] === q.correctAnswer ? 'border-green-500 bg-green-500/5' : 'border-red-500 bg-red-500/5 shadow-red-500/10') : (theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200')}`}>
+                <p className="font-black mb-6 text-base md:text-lg leading-tight flex gap-3">
+                  <span className="text-blue-500 opacity-50">{qIdx + 1}.</span> {q.question}
+                </p>
+                <div className="space-y-2 md:space-y-3">
+                  {q.options?.map(opt => (
+                    <button key={opt.id} disabled={isSubmitted} onClick={() => handleSelectOption(q.id, opt.id)} className={`w-full text-left p-4 md:p-5 rounded-2xl border-2 text-sm flex items-center gap-4 transition-all ${answers[q.id] === opt.id ? 'bg-blue-600 border-blue-600 text-white shadow-lg' : 'border-slate-500/10 hover:border-blue-500/30 hover:bg-slate-500/5'}`}>
+                      <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 font-black ${answers[q.id] === opt.id ? 'bg-white/20' : 'bg-slate-500/10 opacity-50'}`}>{opt.id}</span>
+                      <span className="font-bold">{opt.text}</span>
+                    </button>
+                  ))}
+                </div>
+                {isSubmitted && answers[q.id] !== q.correctAnswer && (
+                  <p className="mt-4 text-[10px] font-black text-green-500 uppercase tracking-widest border-t border-green-500/20 pt-4">
+                    {language === 'ru' ? 'Правильный ответ' : 'Дұрыс жауап'}: {q.correctAnswer}
+                  </p>
+                )}
+              </div>
+            ))}
+            {!isSubmitted ? (
+              <button onClick={checkAnswers} disabled={Object.keys(answers).length < task.questions.length} className="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-xl shadow-2xl shadow-blue-900/20 disabled:opacity-20 transition-all hover:bg-blue-700 active:scale-95">
+                {language === 'ru' ? 'Проверить ответы 🚀' : 'Жауаптарды тексеру 🚀'}
+              </button>
+            ) : (
+              <button onClick={() => setShowConfig(true)} className="w-full bg-slate-800 text-white py-5 rounded-2xl font-black text-xl shadow-xl hover:bg-slate-700 transition-all">
+                {language === 'ru' ? 'Новая практика 🔄' : 'Жаңа жаттығу 🔄'}
+              </button>
+            )}
+            
+            <AnimatePresence>
+              {isSubmitted && (
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`p-8 md:p-10 rounded-3xl md:rounded-[3rem] border-2 ${theme === 'dark' ? 'bg-[#1e293b] border-blue-500/30' : 'bg-blue-50 border-blue-200 shadow-xl shadow-blue-500/5'}`}>
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-2xl font-black">{language === 'ru' ? 'Результат' : 'Нәтиже'}: {score}/{task.questions.length}</h3>
+                    <span className="text-3xl">🤖</span>
+                  </div>
+                  <div className="text-sm md:text-base leading-relaxed opacity-80 font-medium">
+                    {analysisLoading ? (
+                      <div className="flex items-center gap-3">
+                        <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                        {language === 'ru' ? 'AI анализирует ваши ошибки...' : 'AI сіздің қателеріңізді талдауда...'}
+                      </div>
+                    ) : (
+                      aiFeedback || (language === 'ru' ? "Продолжайте тренировки!" : "Жаттығуды жалғастырыңыз!")
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ReadingPractice;

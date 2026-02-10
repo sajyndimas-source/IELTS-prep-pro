@@ -1,0 +1,514 @@
+
+import { GoogleGenAI, Type, Modality } from "@google/genai";
+import { WritingFeedback, ReadingTask, VocabItem, SpeakingCard, ListeningTask } from "../types";
+
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
+// Rate limiting configuration
+const RATE_LIMIT_CONFIG = {
+  maxRetries: 3,
+  baseDelay: 1000, // 1 second
+  maxDelay: 30000, // 30 seconds
+  lastRequestTime: new Map<string, number>(),
+  minRequestInterval: 2000 // 2 seconds between requests
+};
+
+// Helper function for exponential backoff with jitter
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+const getBackoffDelay = (retryCount: number, baseDelay: number, maxDelay: number) => {
+  const exponentialDelay = baseDelay * Math.pow(2, retryCount);
+  const jitter = Math.random() * 0.3 * exponentialDelay; // Add 30% jitter
+  return Math.min(exponentialDelay + jitter, maxDelay);
+};
+
+// Rate limiting helper
+const checkRateLimit = (endpoint: string): void => {
+  const now = Date.now();
+  const lastRequest = RATE_LIMIT_CONFIG.lastRequestTime.get(endpoint) || 0;
+  const timeSinceLastRequest = now - lastRequest;
+  
+  if (timeSinceLastRequest < RATE_LIMIT_CONFIG.minRequestInterval) {
+    const waitTime = RATE_LIMIT_CONFIG.minRequestInterval - timeSinceLastRequest;
+    throw new Error(`Rate limit: Please wait ${Math.ceil(waitTime / 1000)} seconds before making another request.`);
+  }
+  
+  RATE_LIMIT_CONFIG.lastRequestTime.set(endpoint, now);
+};
+
+// Enhanced API call wrapper with retry logic
+const makeAPICallWithRetry = async (
+  apiCall: () => Promise<any>,
+  endpoint: string,
+  maxRetries: number = RATE_LIMIT_CONFIG.maxRetries
+): Promise<any> => {
+  checkRateLimit(endpoint);
+  
+  let lastError: Error;
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const result = await apiCall();
+      return result;
+    } catch (error: any) {
+      lastError = error;
+      
+      // Check if it's a quota exceeded error
+      if (error.message?.includes('429') || error.message?.includes('quota') || error.message?.includes('exceeded')) {
+        if (attempt === maxRetries) {
+          throw new Error('API quota exceeded. Please try again later or check your billing settings.');
+        }
+        
+        const delay = getBackoffDelay(attempt, RATE_LIMIT_CONFIG.baseDelay, RATE_LIMIT_CONFIG.maxDelay);
+        console.warn(`Rate limit hit. Retrying in ${Math.ceil(delay / 1000)} seconds... (Attempt ${attempt + 1}/${maxRetries + 1})`);
+        await sleep(delay);
+      } else {
+        // For non-quota errors, don't retry as much
+        if (attempt === Math.min(1, maxRetries)) {
+          throw error;
+        }
+        await sleep(1000); // Brief delay for other errors
+      }
+    }
+  }
+  
+  throw lastError;
+};
+
+const questionSchema = {
+  type: Type.OBJECT,
+  properties: {
+    id: { type: Type.NUMBER },
+    question: { type: Type.STRING },
+    options: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          text: { type: Type.STRING }
+        },
+        required: ["id", "text"]
+      }
+    },
+    correctAnswer: { type: Type.STRING }
+  },
+  required: ["id", "question", "options", "correctAnswer"]
+};
+
+export const generateDiagnosticTest = async (): Promise<any> => {
+  const prompt = `Generate a mini IELTS Diagnostic Test (10 questions). 
+  Include 4 Grammar, 3 Vocabulary, and 3 Reading logic questions. 
+  JSON format. All questions in English. Options A, B, C.`;
+  
+  const response = await ai.models.generateContent({
+    model: "gemini-3-flash-preview",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          questions: {
+            type: Type.ARRAY,
+            items: questionSchema
+          }
+        },
+        required: ["questions"]
+      }
+    }
+  });
+  return JSON.parse(response.text);
+};
+
+export const generateVocabTopic = async (topic: string): Promise<VocabItem[]> => {
+  const prompt = `Generate 6 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in Russian and short examples. JSON format.`;
+  const response = await ai.models.generateContent({
+    model: "gemini-3-flash-preview",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            word: { type: Type.STRING },
+            explanation: { type: Type.STRING },
+            example: { type: Type.STRING }
+          },
+          required: ["word", "explanation", "example"]
+        }
+      }
+    }
+  });
+  return JSON.parse(response.text);
+};
+
+export const generateGrammarTopic = async (topic: string): Promise<any[]> => {
+  const prompt = `Explain IELTS Grammar topic: "${topic}". Provide 3 key rules with examples. JSON format.`;
+  const response = await ai.models.generateContent({
+    model: "gemini-3-flash-preview",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            rule: { type: Type.STRING },
+            explanation: { type: Type.STRING },
+            example: { type: Type.STRING }
+          },
+          required: ["rule", "explanation", "example"]
+        }
+      }
+    }
+  });
+  return JSON.parse(response.text);
+};
+
+export const generateWritingTopic = async (taskType: string): Promise<{title: string, prompt: string}> => {
+  const prompt = `Generate ONE specific IELTS Writing ${taskType} question. Topic: common IELTS theme. Return JSON.`;
+  
+  try {
+    const response = await makeAPICallWithRetry(
+      () => ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING },
+              prompt: { type: Type.STRING }
+            },
+            required: ["title", "prompt"]
+          }
+        }
+      }),
+      'writing-topic'
+    );
+    return JSON.parse(response.text);
+  } catch (error: any) {
+    console.error('Writing topic generation error:', error);
+    // Fallback topics
+    const fallbackTopics = {
+      'Task 1': {
+        title: 'Academic Writing Task 1',
+        prompt: 'The chart below shows the number of men and women in further education in Britain in three periods and whether they were studying full-time or part-time. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.'
+      },
+      'Task 2': {
+        title: 'Education and Technology',
+        prompt: 'Some people believe that technology has made our lives more complex, while others think it has made them easier. Discuss both views and give your own opinion.'
+      }
+    };
+    return fallbackTopics[taskType as keyof typeof fallbackTopics] || fallbackTopics['Task 2'];
+  }
+};
+
+export const getWritingFeedback = async (essay: string, task: string): Promise<WritingFeedback> => {
+  const prompt = `Act as an expert IELTS examiner and Anti-Template Detector. 
+  Evaluate this ${task} essay:
+  "${essay}"
+  
+  Special requirement: Detect memorized phrases and templates. If the student uses too many "IELTS phrases" that sound robotic, explain that this will lower the score for Lexical Resource.
+  
+  Return a strictly formatted JSON. Detailed feedback in Russian.`;
+
+  try {
+    const response = await makeAPICallWithRetry(
+      () => ai.models.generateContent({
+        model: "gemini-3-pro-preview",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              bandScore: { type: Type.NUMBER },
+              overallComments: { type: Type.STRING },
+              taskResponse: { type: Type.STRING },
+              coherenceAndCohesion: { type: Type.STRING },
+              lexicalResource: { type: Type.STRING },
+              grammaticalRangeAndAccuracy: { type: Type.STRING },
+              corrections: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    original: { type: Type.STRING },
+                    suggested: { type: Type.STRING },
+                    explanation: { type: Type.STRING }
+                  }
+                }
+              }
+            },
+            required: ["bandScore", "overallComments", "taskResponse", "coherenceAndCohesion", "lexicalResource", "grammaticalRangeAndAccuracy"]
+          }
+        }
+      }),
+      'writing-feedback'
+    );
+    return JSON.parse(response.text);
+  } catch (error: any) {
+    // Fallback to flash model if pro model fails
+    console.warn('Pro model failed, trying flash model:', error.message);
+    try {
+      const response = await makeAPICallWithRetry(
+        () => ai.models.generateContent({
+          model: "gemini-3-flash-preview",
+          contents: prompt,
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                bandScore: { type: Type.NUMBER },
+                overallComments: { type: Type.STRING },
+                taskResponse: { type: Type.STRING },
+                coherenceAndCohesion: { type: Type.STRING },
+                lexicalResource: { type: Type.STRING },
+                grammaticalRangeAndAccuracy: { type: Type.STRING },
+                corrections: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      original: { type: Type.STRING },
+                      suggested: { type: Type.STRING },
+                      explanation: { type: Type.STRING }
+                    }
+                  }
+                }
+              },
+              required: ["bandScore", "overallComments", "taskResponse", "coherenceAndCohesion", "lexicalResource", "grammaticalRangeAndAccuracy"]
+            }
+          }
+        }),
+        'writing-feedback-flash'
+      );
+      return JSON.parse(response.text);
+    } catch (fallbackError: any) {
+      console.error('Both models failed:', fallbackError);
+      return {
+        bandScore: 6.0,
+        overallComments: "API временно недоступен. Попробуйте позже.",
+        taskResponse: "Не удалось оценить из-за технических проблем.",
+        coherenceAndCohesion: "Не удалось оценить из-за технических проблем.",
+        lexicalResource: "Не удалось оценить из-за технических проблем.",
+        grammaticalRangeAndAccuracy: "Не удалось оценить из-за технических проблем.",
+        corrections: []
+      };
+    }
+  }
+};
+
+export const generateListeningTask = async (difficulty: string): Promise<any> => {
+  const section = difficulty === 'Easy' ? 1 : difficulty === 'Medium' ? 2 : 4;
+  const prompt = `Generate an IELTS Listening Section ${section} task. Include transcript and 3 questions with options. JSON format.`;
+  const response = await ai.models.generateContent({
+    model: "gemini-3-flash-preview",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          title: { type: Type.STRING },
+          transcript: { type: Type.STRING },
+          accent: { type: Type.STRING },
+          section: { type: Type.NUMBER },
+          isDialogue: { type: Type.BOOLEAN },
+          questions: {
+            type: Type.ARRAY,
+            items: questionSchema
+          }
+        },
+        required: ["title", "transcript", "questions"]
+      }
+    }
+  });
+  return JSON.parse(response.text);
+};
+
+export const generateReadingTask = async (difficulty: string, qCount: number): Promise<ReadingTask> => {
+  let difficultyContext = "";
+  if (difficulty === 'Easy') difficultyContext = "Topic: Everyday life or workplace. Vocabulary: Common. Style: General Training Section 1 style.";
+  else if (difficulty === 'Medium') difficultyContext = "Topic: News, social issues, or history. Vocabulary: Upper-intermediate. Style: General Training Section 3 or Academic Passage 1 style.";
+  else difficultyContext = "Topic: Scientific, philosophical, or complex academic subject. Vocabulary: Advanced/C1. Style: IELTS Academic Reading Passage 3 style.";
+
+  const prompt = `Generate an IELTS Reading task.
+  Difficulty Level: ${difficulty}
+  ${difficultyContext}
+  Questions required: ${qCount}.
+  Return JSON format with 'title', 'passage', and 'questions' array. Each question must have 'id', 'question', 'options' (array of {id, text}), and 'correctAnswer' (string, e.g. 'A').`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-3-flash-preview",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          title: { type: Type.STRING },
+          passage: { type: Type.STRING },
+          questions: {
+            type: Type.ARRAY,
+            items: questionSchema
+          }
+        },
+        required: ["title", "passage", "questions"]
+      }
+    }
+  });
+  return JSON.parse(response.text);
+};
+
+export const generateSpeech = async (text: string, isDialogue: boolean = false, difficulty: string = "Medium"): Promise<string> => {
+  const response = await ai.models.generateContent({
+    model: "gemini-2.5-flash-preview-tts",
+    contents: [{ parts: [{ text }] }],
+    config: { responseModalities: [Modality.AUDIO] }
+  });
+  return response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data || "";
+};
+
+export const getSpeakingCategories = (): {id: string, name: string, icon: string}[] => {
+  return [
+    { id: 'people', name: 'People', icon: '👥' },
+    { id: 'places', name: 'Places', icon: '📍' },
+    { id: 'events', name: 'Events', icon: '📅' },
+    { id: 'objects', name: 'Objects', icon: '🎁' },
+    { id: 'hobbies', name: 'Hobbies', icon: '🎮' },
+    { id: 'work', name: 'Work', icon: '💼' },
+    { id: 'education', name: 'Education', icon: '📚' },
+    { id: 'technology', name: 'Technology', icon: '💻' },
+    { id: 'environment', name: 'Environment', icon: '🌍' },
+    { id: 'culture', name: 'Culture', icon: '🎭' }
+  ];
+};
+
+export const generateSpeakingCard = async (): Promise<SpeakingCard> => {
+  try {
+    const topics = [
+      "Describe your favorite book",
+      "Describe a movie you recently watched", 
+      "Describe your best friend",
+      "Describe your childhood home",
+      "Describe a festival in your country",
+      "Describe a skill you would like to learn",
+      "Describe your favorite food",
+      "Describe a piece of technology you use daily",
+      "Describe a teacher who influenced you",
+      "Describe a vacation you enjoyed",
+      "Describe your favorite season",
+      "Describe a sport you like to watch",
+      "Describe an animal you like",
+      "Describe a building you admire",
+      "Describe a song you love",
+      "Describe your daily routine",
+      "Describe a shopping center you know",
+      "Describe a piece of art you like",
+      "Describe your first job",
+      "Describe a wedding you attended",
+      "Describe a historical place you visited",
+      "Describe your favorite website",
+      "Describe a traditional product from your country",
+      "Describe a person you admire",
+      "Describe a city you would like to live in",
+      "Describe your favorite photograph",
+      "Describe a garden you like",
+      "Describe your favorite subject at school",
+      "Describe a restaurant you enjoy",
+      "Describe your favorite mode of transport",
+      "Describe a happy memory from childhood",
+      "Describe something you made yourself"
+    ];
+    
+    const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+    
+    const prompt = `Generate an IELTS Speaking Cue Card with this topic: "${randomTopic}". Return ONLY JSON with topic, category, and prompts array (3-4 questions).`;
+    
+    const response = await makeAPICallWithRetry(
+      () => ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: [{ parts: [{ text: prompt }] }],
+      }),
+      'speaking-card'
+    );
+    
+    console.log("Raw API Response:", response.text);
+    
+    // Extract JSON from text if it's wrapped in explanations
+    const jsonMatch = response.text.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      console.log("Extracted JSON:", parsed);
+      return parsed;
+    }
+    
+    throw new Error("Invalid JSON response");
+    
+  } catch (error: any) {
+    console.error("API Error details:", error);
+    
+    // Fallback speaking cards
+    const fallbackCards = [
+      {
+        topic: "Describe a skill you would like to learn",
+        category: "Skills & Education",
+        prompts: [
+          "What the skill is",
+          "Why you want to learn it",
+          "How you would learn it",
+          "And explain how this skill would benefit you"
+        ]
+      },
+      {
+        topic: "Describe a historical place you visited",
+        category: "History and Culture",
+        prompts: [
+          "Where this place is located",
+          "When you went there and who you went with",
+          "What you saw and did there",
+          "And explain why you found this place interesting"
+        ]
+      }
+    ];
+    
+    return fallbackCards[Math.floor(Math.random() * fallbackCards.length)];
+  }
+};
+
+export const askIELTSBuddy = async (message: string): Promise<string> => {
+  const response = await ai.models.generateContent({
+    model: 'gemini-3-flash-preview',
+    contents: message,
+    config: { systemInstruction: 'You are IELTS Buddy. Speak Russian/Kazakh.' },
+  });
+  return response.text;
+};
+
+export const getReadingAnalysis = async (score: number, total: number, passage: string, errors: any[]): Promise<string> => {
+  const response = await ai.models.generateContent({
+    model: 'gemini-3-flash-preview',
+    contents: `Analyze reading score ${score}/${total}. Explain errors in Russian.`,
+  });
+  return response.text;
+};
+
+export const createLiveSpeakingSession = (callbacks: any) => {
+  return ai.live.connect({
+    model: 'gemini-2.5-flash-native-audio-preview-09-2025',
+    callbacks,
+    config: {
+      responseModalities: [Modality.AUDIO],
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } } },
+      systemInstruction: 'You are an IELTS examiner. Be strict and professional. If the student uses templates, call it out.',
+    }
+  });
+};

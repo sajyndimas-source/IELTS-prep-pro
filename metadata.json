@@ -1,0 +1,8 @@
+{
+  "name": "IELTS AI Prep Pro",
+  "description": "A comprehensive IELTS preparation platform featuring AI-powered Speaking practice with real-time feedback and detailed Writing essay grading using Gemini AI.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
