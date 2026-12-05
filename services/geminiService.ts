@@ -306,9 +306,40 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
   }
 };
 
+const listeningQuestionSchema = {
+  type: Type.OBJECT,
+  properties: {
+    id: { type: Type.NUMBER },
+    type: { type: Type.STRING, description: "One of: 'mcq', 'tfng', 'completion'" },
+    question: { type: Type.STRING },
+    options: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          text: { type: Type.STRING }
+        },
+        required: ["id", "text"]
+      }
+    },
+    correctAnswer: { type: Type.STRING }
+  },
+  required: ["id", "type", "question", "options", "correctAnswer"]
+};
+
 export const generateListeningTask = async (difficulty: string): Promise<any> => {
   const section = difficulty === 'Easy' ? 1 : difficulty === 'Medium' ? 2 : 4;
-  const prompt = `Generate an IELTS Listening Section ${section} task. Transcript of 350-450 words spoken-style English. Include EXACTLY 14 multiple-choice questions (options A, B, C) with correctAnswer, covering details from beginning to end like a real IELTS section. Plain JSON, no explanations.`;
+  const prompt = `Generate an IELTS Listening Section ${section} task with MIXED question types exactly like the real IELTS exam.
+
+Transcript: 350-450 words of spoken-style English.
+
+Questions: EXACTLY 14 questions in this distribution:
+- 5 'mcq': question with 3 options (ids "A","B","C"). correctAnswer = option id.
+- 5 'tfng': a statement about the recording; options are exactly [{"id":"True","text":"True"},{"id":"False","text":"False"},{"id":"Not Given","text":"Not Given"}]. correctAnswer = "True" | "False" | "Not Given".
+- 4 'completion': a sentence or note with a blank written as "_____" where a word/number from the recording is missing. options = []. correctAnswer = the missing word(s), max 3 words, exactly as heard (numbers as digits or words matching the transcript).
+
+Order the questions randomly mixed (not grouped by type). 'question' field holds the question text / statement / gapped sentence. Plain JSON, no explanations.`;
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
     contents: prompt,
@@ -324,7 +355,7 @@ export const generateListeningTask = async (difficulty: string): Promise<any> =>
           isDialogue: { type: Type.BOOLEAN },
           questions: {
             type: Type.ARRAY,
-            items: questionSchema
+            items: listeningQuestionSchema
           }
         },
         required: ["title", "transcript", "questions"]

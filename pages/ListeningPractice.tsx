@@ -65,10 +65,15 @@ const ListeningPractice: React.FC = () => {
     setIsPlaying(true);
   };
 
+  const normalize = (s: string) => (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+  const isCorrect = (q: any) => q.type === 'completion'
+    ? normalize(answers[q.id]) === normalize(q.correctAnswer)
+    : answers[q.id] === q.correctAnswer;
+
   const submitAnswers = () => {
     if (!task) return;
-    let correct = 0;
-    task.questions.forEach((q: any) => { if (answers[q.id] === q.correctAnswer) correct++; });
+    const correct = task.questions.filter(isCorrect).length;
     setScore(correct);
     setIsSubmitted(true);
   };
@@ -133,8 +138,23 @@ const ListeningPractice: React.FC = () => {
 
       <div className="space-y-4 md:space-y-6">
         {task.questions.map((q: any, idx: number) => (
-          <div key={q.id} className={`p-6 md:p-8 rounded-2xl md:rounded-[2.5rem] border transition-all ${isSubmitted ? (answers[q.id] === q.correctAnswer ? 'border-green-500 bg-green-500/5' : 'border-red-500 bg-red-500/5') : (theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200')}`}>
+          <div key={q.id} className={`p-6 md:p-8 rounded-2xl md:rounded-[2.5rem] border transition-all ${isSubmitted ? (isCorrect(q) ? 'border-green-500 bg-green-500/5' : 'border-red-500 bg-red-500/5') : (theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200')}`}>
+            <div className="flex items-center gap-3 mb-3">
+              <span className="px-2 py-0.5 rounded-md bg-slate-500/10 text-[9px] font-black uppercase tracking-widest opacity-60">
+                {q.type === 'tfng' ? 'True / False / Not Given' : q.type === 'completion' ? 'Complete the sentence' : 'Multiple choice'}
+              </span>
+            </div>
             <p className="font-bold mb-4 md:mb-6 text-lg md:text-xl tracking-tight">{idx + 1}. {q.question}</p>
+            {q.type === 'completion' ? (
+              <input
+                type="text"
+                disabled={isSubmitted}
+                value={answers[q.id] || ''}
+                onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+                placeholder="Type the missing word(s)..."
+                className={`w-full p-4 md:p-5 rounded-xl md:rounded-2xl border text-sm font-bold outline-none transition-all ${isSubmitted ? (isCorrect(q) ? 'border-green-500 bg-green-500/10' : 'border-red-500 bg-red-500/10') : (theme === 'dark' ? 'bg-slate-900 border-slate-700 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400')}`}
+              />
+            ) : (
             <div className="grid grid-cols-1 gap-2 md:gap-3">
               {q.options?.map((opt: any) => (
                 <button 
@@ -148,7 +168,8 @@ const ListeningPractice: React.FC = () => {
                 </button>
               ))}
             </div>
-            {isSubmitted && answers[q.id] !== q.correctAnswer && <p className="mt-4 text-[10px] font-black text-green-500 uppercase tracking-widest">Правильный ответ: {q.correctAnswer}</p>}
+            )}
+            {isSubmitted && !isCorrect(q) && <p className="mt-4 text-[10px] font-black text-green-500 uppercase tracking-widest">Правильный ответ: {q.correctAnswer}</p>}
           </div>
         ))}
       </div>
