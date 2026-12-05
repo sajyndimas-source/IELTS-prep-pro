@@ -308,7 +308,7 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
 
 export const generateListeningTask = async (difficulty: string): Promise<any> => {
   const section = difficulty === 'Easy' ? 1 : difficulty === 'Medium' ? 2 : 4;
-  const prompt = `Generate an IELTS Listening Section ${section} task quickly. Short transcript (under 200 words), 3 multiple-choice questions (options A, B, C) with correctAnswer. Plain JSON, no explanations.`;
+  const prompt = `Generate an IELTS Listening Section ${section} task. Transcript of 350-450 words spoken-style English. Include EXACTLY 14 multiple-choice questions (options A, B, C) with correctAnswer, covering details from beginning to end like a real IELTS section. Plain JSON, no explanations.`;
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
     contents: prompt,
