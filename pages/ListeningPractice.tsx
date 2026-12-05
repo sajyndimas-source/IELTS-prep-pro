@@ -46,6 +46,7 @@ const ListeningPractice: React.FC = () => {
       audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
     }
     const ctx = audioContextRef.current;
+    if (ctx.state === 'suspended') await ctx.resume();
     const buffer = await decodeAudioData(decode(audioBase64), ctx, 24000, 1);
     const source = ctx.createBufferSource();
     source.buffer = buffer;

@@ -368,13 +368,30 @@ export const generateReadingTask = async (difficulty: string, qCount: number): P
   return JSON.parse(response.text);
 };
 
+const TTS_VOICES: Record<string, string> = {
+  Easy: 'Kore',
+  Medium: 'Charon',
+  Hard: 'Fenrir',
+};
+
 export const generateSpeech = async (text: string, isDialogue: boolean = false, difficulty: string = "Medium"): Promise<string> => {
   const response = await ai.models.generateContent({
     model: "gemini-2.5-flash-preview-tts",
     contents: [{ parts: [{ text }] }],
-    config: { responseModalities: [Modality.AUDIO] }
+    config: {
+      responseModalities: [Modality.AUDIO],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: { voiceName: TTS_VOICES[difficulty] || 'Kore' }
+        }
+      }
+    }
   });
-  return response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data || "";
+  const data = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+  if (!data) {
+    throw new Error('TTS returned no audio data');
+  }
+  return data;
 };
 
 export const getSpeakingCategories = (): {id: string, name: string, icon: string}[] => {
