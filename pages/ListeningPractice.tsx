@@ -1,5 +1,5 @@
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { generateListeningTask } from '../services/geminiService';
@@ -14,20 +14,89 @@ const ListeningPractice: React.FC = () => {
   const [score, setScore] = useState(0);
   const [difficulty, setDifficulty] = useState<string>('Medium');
 
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const accentRef = useRef('');
+  const segmentsRef = useRef<{ speaker: string; text: string }[]>([]);
+  const speakerVoicesRef = useRef<Map<string, SpeechSynthesisVoice>>(new Map());
+  const segmentIndexRef = useRef(0);
+  const stoppedRef = useRef(false);
 
-  const speechRate = (difficulty: string) => difficulty === 'Easy' ? 0.85 : difficulty === 'Hard' ? 1.1 : 0.95;
+  const speechRate = (difficulty: string) => difficulty === 'Easy' ? 0.85 : difficulty === 'Hard' ? 1.15 : 1.0;
+
+  useEffect(() => {
+    const loadVoices = () => {
+      voicesRef.current = window.speechSynthesis?.getVoices().filter(v => v.lang.toLowerCase().startsWith('en')) || [];
+    };
+    loadVoices();
+    window.speechSynthesis && (window.speechSynthesis.onvoiceschanged = loadVoices);
+    return () => window.speechSynthesis?.cancel();
+  }, []);
+
+  const parseTranscript = (transcript: string) => {
+    const segments: { speaker: string; text: string }[] = [];
+    for (const rawLine of transcript.split('\n')) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      const m = line.match(/^(Narrator|Interviewer|Candidate|Lecturer|Tutor|Man|Woman|Boy|Girl|Speaker\s*\d+|Student\s*\d+|Teacher|Guest\s*\d*)\s*[:\-–—]\s*(.+)$/i);
+      if (m) {
+        segments.push({ speaker: m[1].replace(/\s+/g, ' '), text: m[2].trim() });
+      } else if (segments.length > 0) {
+        segments[segments.length - 1].text += ' ' + line;
+      } else {
+        segments.push({ speaker: 'Narrator', text: line });
+      }
+    }
+    return segments;
+  };
+
+  const voiceForSpeaker = (speaker: string): SpeechSynthesisVoice | undefined => {
+    const map = speakerVoicesRef.current;
+    if (map.has(speaker)) return map.get(speaker);
+    const voices = voicesRef.current;
+    if (!voices.length) return undefined;
+    // prefer different accents: alternate en-GB / en-US style voices
+    const used = new Set([...map.values()].map(v => v.name));
+    let pool = voices.filter(v => !used.has(v.name));
+    // prefer voices matching the task accent (British -> en-GB, American -> en-US)
+    const wantGB = accentRef.current.toLowerCase().includes('british');
+    const accentPool = pool.filter(v => wantGB ? v.lang.toLowerCase().startsWith('en-gb') : v.lang.toLowerCase().startsWith('en-us'));
+    if (accentPool.length) pool = accentPool;
+    const pick = pool[Math.floor(Math.random() * pool.length)] || voices[map.size % voices.length];
+    map.set(speaker, pick);
+    return pick;
+  };
+
+  const speakSegment = (index: number) => {
+    if (stoppedRef.current || index >= segmentsRef.current.length) {
+      setIsPlaying(false);
+      return;
+    }
+    const seg = segmentsRef.current[index];
+    const utterance = new SpeechSynthesisUtterance(seg.text);
+    utterance.lang = 'en-US';
+    utterance.rate = speechRate(difficulty);
+    const voice = voiceForSpeaker(seg.speaker);
+    if (voice) utterance.voice = voice;
+    utterance.onend = () => speakSegment(index + 1);
+    utterance.onerror = () => { if (!stoppedRef.current) speakSegment(index + 1); };
+    window.speechSynthesis.speak(utterance);
+  };
 
   const startTask = async (difficulty: string) => {
     setLoading(true);
     setIsSubmitted(false);
     setAnswers({});
     window.speechSynthesis?.cancel();
+    stoppedRef.current = true;
     setIsPlaying(false);
     try {
       const newTask = await generateListeningTask(difficulty);
       setTask(newTask);
       setDifficulty(difficulty);
+      accentRef.current = newTask.accent || '';
+      segmentsRef.current = parseTranscript(newTask.transcript || '');
+      speakerVoicesRef.current = new Map();
+      segmentIndexRef.current = 0;
     } catch (e) {
       console.error(e);
       alert("Не удалось загрузить задание. Попробуйте еще раз.");
@@ -37,20 +106,16 @@ const ListeningPractice: React.FC = () => {
   };
 
   const playAudio = () => {
-    if (!task || !window.speechSynthesis) return;
+    if (!task || !window.speechSynthesis || !segmentsRef.current.length) return;
     if (isPlaying) {
+      stoppedRef.current = true;
       window.speechSynthesis.cancel();
       setIsPlaying(false);
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(task.transcript);
-    utterance.lang = 'en-US';
-    utterance.rate = speechRate(difficulty);
-    utterance.onend = () => setIsPlaying(false);
-    utterance.onerror = () => setIsPlaying(false);
-    utteranceRef.current = utterance;
+    stoppedRef.current = false;
     window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+    speakSegment(0);
     setIsPlaying(true);
   };
 
@@ -96,7 +161,7 @@ const ListeningPractice: React.FC = () => {
     <div className="max-w-4xl mx-auto px-4 md:px-6 py-8 md:py-12">
       <header className="mb-8 md:mb-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <button onClick={() => { window.speechSynthesis?.cancel(); setIsPlaying(false); setTask(null); }} className="text-[10px] font-black opacity-40 hover:opacity-100 uppercase tracking-widest mb-2 flex items-center gap-2">
+          <button onClick={() => { window.speechSynthesis?.cancel(); stoppedRef.current = true; setIsPlaying(false); setTask(null); }} className="text-[10px] font-black opacity-40 hover:opacity-100 uppercase tracking-widest mb-2 flex items-center gap-2">
             <span>←</span> В меню
           </button>
           <h2 className="text-2xl md:text-3xl font-black">{task.title}</h2>

@@ -307,8 +307,26 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
 };
 
 export const generateListeningTask = async (difficulty: string): Promise<any> => {
-  const section = difficulty === 'Easy' ? 1 : difficulty === 'Medium' ? 2 : 4;
-  const prompt = `Generate an IELTS Listening Section ${section} task. Include transcript and 3 questions with options. JSON format.`;
+  const sectionInfo: Record<string, string> = {
+    Easy: "Section 1: an everyday conversation between two speakers (e.g. booking a hotel, joining a club, arranging an event). Include form-filling style details: dates, times, prices, phone numbers, spelled names.",
+    Medium: "Section 3: an academic discussion between 2-4 speakers (e.g. students and a tutor discussing an assignment or project). Include opinions, agreements, disagreements and reasons.",
+    Hard: "Section 4: an academic lecture or monologue by one speaker on a scientific or university topic. Dense information, formal style, numbers and technical terms."
+  };
+  const section = difficulty === 'Easy' ? 1 : difficulty === 'Medium' ? 3 : 4;
+  const prompt = `Generate a realistic IELTS Listening ${sectionInfo[difficulty]} task.
+
+CRITICAL requirements for the transcript:
+- Write it EXACTLY like real spoken English heard in the IELTS exam, NOT like a book or article.
+- EVERY line must start with a speaker label followed by a colon, e.g. "Woman:", "Man:", "Tutor:", "Student 1:", "Lecturer:".
+- Use natural speech: contractions (I'm, don't, we've), fillers (well, you know, actually, I mean), self-corrections, hesitations.
+- Include numbers, dates, times and prices spoken naturally (e.g. "the fifteenth of March", "two fifty per night").
+- For dialogues, speakers must sound like real people with different roles.
+- Transcript length: about 350-500 words.
+- Do NOT include stage directions, descriptions, or markdown.
+
+Questions: create 5 multiple-choice questions (options A, B, C) that test specific details, opinions and common IELTS distractors. correctAnswer must be 'A', 'B' or 'C'.
+
+Return JSON with fields: title, transcript, accent ("British" or "American"), section, isDialogue (boolean), questions array.`;
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
     contents: prompt,
