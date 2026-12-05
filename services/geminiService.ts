@@ -4,25 +4,22 @@ import { WritingFeedback, ReadingTask, VocabItem, SpeakingCard, ListeningTask } 
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
-// Rate limiting configuration
 const RATE_LIMIT_CONFIG = {
   maxRetries: 3,
-  baseDelay: 1000, // 1 second
-  maxDelay: 30000, // 30 seconds
+  baseDelay: 1000,
+  maxDelay: 30000,
   lastRequestTime: new Map<string, number>(),
-  minRequestInterval: 2000 // 2 seconds between requests
+  minRequestInterval: 2000
 };
 
-// Helper function for exponential backoff with jitter
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 const getBackoffDelay = (retryCount: number, baseDelay: number, maxDelay: number) => {
   const exponentialDelay = baseDelay * Math.pow(2, retryCount);
-  const jitter = Math.random() * 0.3 * exponentialDelay; // Add 30% jitter
+  const jitter = Math.random() * 0.3 * exponentialDelay;
   return Math.min(exponentialDelay + jitter, maxDelay);
 };
 
-// Rate limiting helper
 const checkRateLimit = (endpoint: string): void => {
   const now = Date.now();
   const lastRequest = RATE_LIMIT_CONFIG.lastRequestTime.get(endpoint) || 0;
@@ -36,7 +33,6 @@ const checkRateLimit = (endpoint: string): void => {
   RATE_LIMIT_CONFIG.lastRequestTime.set(endpoint, now);
 };
 
-// Enhanced API call wrapper with retry logic
 const makeAPICallWithRetry = async (
   apiCall: () => Promise<any>,
   endpoint: string,
@@ -53,7 +49,6 @@ const makeAPICallWithRetry = async (
     } catch (error: any) {
       lastError = error;
       
-      // Check if it's a quota exceeded error
       if (error.message?.includes('429') || error.message?.includes('quota') || error.message?.includes('exceeded')) {
         if (attempt === maxRetries) {
           throw new Error('API quota exceeded. Please try again later or check your billing settings.');
@@ -63,11 +58,10 @@ const makeAPICallWithRetry = async (
         console.warn(`Rate limit hit. Retrying in ${Math.ceil(delay / 1000)} seconds... (Attempt ${attempt + 1}/${maxRetries + 1})`);
         await sleep(delay);
       } else {
-        // For non-quota errors, don't retry as much
         if (attempt === Math.min(1, maxRetries)) {
           throw error;
         }
-        await sleep(1000); // Brief delay for other errors
+        await sleep(1000);
       }
     }
   }
@@ -194,7 +188,6 @@ export const generateWritingTopic = async (taskType: string): Promise<{title: st
     return JSON.parse(response.text);
   } catch (error: any) {
     console.error('Writing topic generation error:', error);
-    // Fallback topics
     const fallbackTopics = {
       'Task 1': {
         title: 'Academic Writing Task 1',
@@ -254,7 +247,6 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
     );
     return JSON.parse(response.text);
   } catch (error: any) {
-    // Fallback to flash model if pro model fails
     console.warn('Pro model failed, trying flash model:', error.message);
     try {
       const response = await makeAPICallWithRetry(
@@ -491,7 +483,6 @@ export const generateSpeakingCard = async (): Promise<SpeakingCard> => {
     
     console.log("Raw API Response:", response.text);
     
-    // Extract JSON from text if it's wrapped in explanations
     const jsonMatch = response.text.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);

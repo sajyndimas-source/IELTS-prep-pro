@@ -37,9 +37,6 @@ export async function decodeAudioData(
   return buffer;
 }
 
-/**
- * Resamples a Float32Array from one rate to another using simple linear selection.
- */
 function resample(data: Float32Array, fromRate: number, toRate: number): Float32Array {
   if (Math.round(fromRate) === Math.round(toRate)) return data;
   const ratio = fromRate / toRate;
@@ -52,7 +49,6 @@ function resample(data: Float32Array, fromRate: number, toRate: number): Float32
 }
 
 export function createBlob(data: Float32Array, sourceSampleRate: number = 16000): { data: string; mimeType: string } {
-  // Resample to 16000Hz if the source rate is different
   const resampledData = resample(data, sourceSampleRate, 16000);
   
   const l = resampledData.length;

@@ -18,7 +18,6 @@ const Auth: React.FC = () => {
       alert("Пожалуйста, заполните все поля");
       return;
     }
-    // В реальном приложении здесь был бы запрос к API
     login(username);
     navigate('/');
   };

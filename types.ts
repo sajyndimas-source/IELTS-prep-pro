@@ -35,7 +35,6 @@ export interface ReadingTask {
 export interface ListeningTask {
   title: string;
   transcript: string;
-  // Fix: Added missing property isDialogue which is returned by the API
   isDialogue: boolean;
   questions: ReadingQuestion[];
 }

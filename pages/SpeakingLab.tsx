@@ -103,7 +103,6 @@ const SpeakingLab: React.FC = () => {
       setCueCard(card);
     } catch (e) {
       console.error(e);
-      // No fallback - just show error
     } finally {
       setIsGeneratingCard(false);
     }
@@ -153,7 +152,6 @@ const SpeakingLab: React.FC = () => {
         </div>
       </div>
 
-      {/* Speaking Cards UI */}
       <div className="lg:w-[400px]">
         <AnimatePresence>
           {cueCard ? (

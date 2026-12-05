@@ -18,7 +18,6 @@ const ReadingPractice: React.FC = () => {
   const [aiFeedback, setAiFeedback] = useState<string>('');
   const [showConfig, setShowConfig] = useState<boolean>(true);
 
-  // Task Config
   const [difficulty, setDifficulty] = useState<string>('Medium');
   const [qCount, setQCount] = useState<number>(3);
 

@@ -52,7 +52,6 @@ const SpeakingPractice: React.FC = () => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
 
-      // Use hardware rate to avoid NotSupportedError in MediaStreamSource
       const inputAudioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
       const hardwareSampleRate = inputAudioCtx.sampleRate;
 
@@ -73,7 +72,6 @@ const SpeakingPractice: React.FC = () => {
           source.connect(scriptProcessor);
           scriptProcessor.connect(inputAudioCtx.destination);
 
-          // Trigger initial prompt from AI based on current question
           sessionPromiseRef.current.then((session: any) => {
              session.sendRealtimeInput({ 
                text: `The student is answering the following IELTS question: "${questions[currentQuestionIndex]}". Please evaluate their pronunciation, grammar, and fluency after they finish speaking.` 
@@ -99,7 +97,6 @@ const SpeakingPractice: React.FC = () => {
             const text = message.serverContent.outputTranscription.text;
             setTranscriptions(prev => [...prev, { type: 'ai', text, timestamp: Date.now() }]);
             
-            // Basic parsing of feedback if the AI provides it in a structured way
             if (text.toLowerCase().includes('pronunciation')) setAnalysis(prev => ({ ...prev, pronunciation: text }));
           } else if (message.serverContent?.inputTranscription) {
             setTranscriptions(prev => [...prev, { type: 'user', text: message.serverContent.inputTranscription.text, timestamp: Date.now() }]);

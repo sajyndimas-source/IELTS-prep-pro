@@ -26,7 +26,6 @@ const WritingPractice: React.FC = () => {
           </div>
 
           <div className="p-10">
-            {/* Task Type Selector */}
             <div className="flex gap-4 mb-8">
               <button
                 onClick={() => setTaskType('task1')}
@@ -50,7 +49,6 @@ const WritingPractice: React.FC = () => {
               </button>
             </div>
 
-            {/* Task Content */}
             {taskType === 'task1' ? (
               <div className={`rounded-2xl p-8 border-l-4 border-blue-600 relative ${theme === 'dark' ? 'bg-[#1a202c]/50' : 'bg-blue-50'}`}>
                 <div className="flex justify-between items-center mb-4">
@@ -58,9 +56,7 @@ const WritingPractice: React.FC = () => {
                   <span className="text-slate-500 text-xs">Минимум 150 слов</span>
                 </div>
                 
-                {/* Sample Charts */}
                 <div className="space-y-8">
-                  {/* Bar Chart with Topic */}
                   <div>
                     <h4 className="font-semibold mb-3">The chart below shows the number of visitors to three museums in London from 2000 to 2020.</h4>
                     <div className={`p-4 rounded-lg ${theme === 'dark' ? 'bg-slate-800' : 'bg-slate-100'}`}>
@@ -103,7 +99,6 @@ const WritingPractice: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Pie Chart with Topic */}
                   <div>
                     <h4 className="font-semibold mb-3">The pie chart below shows the main reasons why students chose to study at a particular university in 2020.</h4>
                     <div className={`p-4 rounded-lg ${theme === 'dark' ? 'bg-slate-800' : 'bg-slate-100'}`}>
@@ -143,7 +138,6 @@ const WritingPractice: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Table with Topic */}
                   <div>
                     <h4 className="font-semibold mb-3">The table below shows the percentage of household expenditure on five categories in three different countries.</h4>
                     <div className={`overflow-x-auto ${theme === 'dark' ? 'bg-slate-800' : 'bg-slate-100'} rounded-lg p-6`}>

@@ -98,9 +98,7 @@ const Dashboard: React.FC = () => {
         <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] md:w-[800px] h-[300px] md:h-[400px] blur-[80px] md:blur-[120px] rounded-full pointer-events-none ${theme === 'dark' ? 'bg-blue-600/10' : 'bg-blue-400/10'}`}></div>
       </section>
 
-      {/* Advanced Stats Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-7xl mx-auto w-full mb-12">
-         {/* Main Progress */}
          <div className={`p-8 rounded-[2.5rem] border flex flex-col md:flex-row items-center justify-between gap-8 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
             <div className="flex items-center gap-6">
               <div className="w-16 h-16 bg-blue-500/10 rounded-2xl flex items-center justify-center text-3xl">📈</div>
@@ -121,7 +119,6 @@ const Dashboard: React.FC = () => {
             </div>
          </div>
 
-         {/* Predictor / Daily Task */}
          <div className={`p-8 rounded-[2.5rem] border flex flex-col justify-center gap-4 ${theme === 'dark' ? 'bg-indigo-900/10 border-indigo-500/20' : 'bg-indigo-50 border-indigo-100 shadow-sm'}`}>
             <div className="flex items-center gap-4">
                <span className="text-2xl">🎯</span>

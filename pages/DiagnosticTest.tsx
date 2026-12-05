@@ -38,11 +38,9 @@ const DiagnosticTest: React.FC = () => {
       if (answers[q.id] === q.correctAnswer) score++;
     });
     
-    // Estimate Band Score based on a simple 10-point scale
     const band = score <= 2 ? 4.5 : score <= 4 ? 5.5 : score <= 6 ? 6.5 : score <= 8 ? 7.5 : 8.5;
     const finalResult = { score, total: testData.questions.length, band };
     
-    // SAVE TO LOCAL STORAGE FOR DASHBOARD
     localStorage.setItem('diagnosticResult', JSON.stringify(finalResult));
     
     setResult(finalResult);

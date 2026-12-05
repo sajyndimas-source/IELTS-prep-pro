@@ -24,7 +24,6 @@ const WritingCoach: React.FC = () => {
     try {
       const result = await getWritingFeedback(essay, task);
       setFeedback(result);
-      // Scroll to feedback on mobile
       if (window.innerWidth < 1024) {
         setTimeout(() => {
           document.getElementById('feedback-result')?.scrollIntoView({ behavior: 'smooth' });

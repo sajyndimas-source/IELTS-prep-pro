@@ -75,7 +75,6 @@ const Progress: React.FC = () => {
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
-        {/* Radar Chart Section */}
         <motion.div 
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -99,7 +98,6 @@ const Progress: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* History Line Chart */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -148,7 +146,6 @@ const Progress: React.FC = () => {
       </div>
 
       
-      {/* Progress Table */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
