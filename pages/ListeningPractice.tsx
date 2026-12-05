@@ -2,32 +2,39 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
-import { generateListeningTask } from '../services/geminiService';
+import { generateListeningTask, generateSpeech } from '../services/geminiService';
+import { decode, decodeAudioData } from '../services/audioUtils';
 
 const ListeningPractice: React.FC = () => {
   const { theme } = useApp();
   const [loading, setLoading] = useState(false);
   const [task, setTask] = useState<any | null>(null);
+  const [audioBase64, setAudioBase64] = useState<string | null>(null);
+  const [audioLoading, setAudioLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [score, setScore] = useState(0);
-  const [difficulty, setDifficulty] = useState<string>('Medium');
 
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-
-  const speechRate = (difficulty: string) => difficulty === 'Easy' ? 0.85 : difficulty === 'Hard' ? 1.1 : 0.95;
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
 
   const startTask = async (difficulty: string) => {
     setLoading(true);
     setIsSubmitted(false);
     setAnswers({});
-    window.speechSynthesis?.cancel();
-    setIsPlaying(false);
+    setAudioBase64(null);
     try {
       const newTask = await generateListeningTask(difficulty);
       setTask(newTask);
-      setDifficulty(difficulty);
+      setAudioLoading(true);
+      generateSpeech(newTask.transcript, newTask.isDialogue, difficulty)
+        .then(setAudioBase64)
+        .catch((e) => {
+          console.error(e);
+          alert("Не удалось сгенерировать аудио. Попробуйте еще раз.");
+        })
+        .finally(() => setAudioLoading(false));
     } catch (e) {
       console.error(e);
       alert("Не удалось загрузить задание. Попробуйте еще раз.");
@@ -36,21 +43,25 @@ const ListeningPractice: React.FC = () => {
     }
   };
 
-  const playAudio = () => {
-    if (!task || !window.speechSynthesis) return;
+  const playAudio = async () => {
+    if (!audioBase64 || audioLoading) return;
     if (isPlaying) {
-      window.speechSynthesis.cancel();
+      sourceRef.current?.stop();
       setIsPlaying(false);
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(task.transcript);
-    utterance.lang = 'en-US';
-    utterance.rate = speechRate(difficulty);
-    utterance.onend = () => setIsPlaying(false);
-    utterance.onerror = () => setIsPlaying(false);
-    utteranceRef.current = utterance;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+    if (!audioContextRef.current) {
+      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
+    }
+    const ctx = audioContextRef.current;
+    if (ctx.state === 'suspended') await ctx.resume();
+    const buffer = await decodeAudioData(decode(audioBase64), ctx, 24000, 1);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.onended = () => setIsPlaying(false);
+    source.start(0);
+    sourceRef.current = source;
     setIsPlaying(true);
   };
 
@@ -96,7 +107,7 @@ const ListeningPractice: React.FC = () => {
     <div className="max-w-4xl mx-auto px-4 md:px-6 py-8 md:py-12">
       <header className="mb-8 md:mb-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <button onClick={() => { window.speechSynthesis?.cancel(); setIsPlaying(false); setTask(null); }} className="text-[10px] font-black opacity-40 hover:opacity-100 uppercase tracking-widest mb-2 flex items-center gap-2">
+          <button onClick={() => { sourceRef.current?.stop(); setIsPlaying(false); setTask(null); }} className="text-[10px] font-black opacity-40 hover:opacity-100 uppercase tracking-widest mb-2 flex items-center gap-2">
             <span>←</span> В меню
           </button>
           <h2 className="text-2xl md:text-3xl font-black">{task.title}</h2>
@@ -105,8 +116,8 @@ const ListeningPractice: React.FC = () => {
       </header>
 
       <div className={`p-6 md:p-12 rounded-2xl md:rounded-[3.5rem] border mb-8 md:mb-12 flex flex-col md:flex-row items-center gap-6 md:gap-10 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-2xl'}`}>
-        <button onClick={playAudio} className={`w-20 h-20 md:w-28 md:h-28 rounded-full flex items-center justify-center text-3xl md:text-4xl shadow-2xl transition-all shrink-0 ${isPlaying ? 'bg-red-500 scale-95' : 'bg-blue-600 hover:scale-110 shadow-blue-500/30'}`}>
-          {isPlaying ? '⏹️' : '▶️'}
+        <button onClick={playAudio} disabled={audioLoading} className={`w-20 h-20 md:w-28 md:h-28 rounded-full flex items-center justify-center text-3xl md:text-4xl shadow-2xl transition-all shrink-0 ${isPlaying ? 'bg-red-500 scale-95' : 'bg-blue-600 hover:scale-110 shadow-blue-500/30'} ${audioLoading ? 'opacity-50 cursor-wait' : ''}`}>
+          {audioLoading ? '⏳' : isPlaying ? '⏹️' : '▶️'}
         </button>
         <div className="flex-1 space-y-4 text-center md:text-left">
           <div className="flex flex-wrap justify-center md:justify-start gap-2 md:gap-3">
@@ -115,7 +126,7 @@ const ListeningPractice: React.FC = () => {
              <span className="px-2 md:px-3 py-1 bg-orange-500/10 text-orange-500 rounded-lg text-[8px] md:text-[10px] font-black uppercase tracking-widest border border-orange-500/20">{task.isDialogue ? '2 Speakers' : '1 Speaker'}</span>
           </div>
           <p className="font-bold text-sm md:text-lg leading-relaxed opacity-80">
-            {isPlaying ? 'Пожалуйста, слушайте внимательно.' : 'Нажмите кнопку, чтобы начать прослушивание.'}
+            {audioLoading ? 'Генерация аудио...' : isPlaying ? 'Пожалуйста, слушайте внимательно.' : 'Нажмите кнопку, чтобы начать прослушивание.'}
           </p>
         </div>
       </div>
