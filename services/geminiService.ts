@@ -357,17 +357,49 @@ Order the questions randomly mixed (not grouped by type). 'question' field holds
   return JSON.parse(response.text);
 };
 
-export const generateReadingTask = async (difficulty: string, qCount: number): Promise<ReadingTask> => {
-  let difficultyContext = "";
-  if (difficulty === 'Easy') difficultyContext = "Topic: Everyday life or workplace. Vocabulary: Common. Style: General Training Section 1 style.";
-  else if (difficulty === 'Medium') difficultyContext = "Topic: News, social issues, or history. Vocabulary: Upper-intermediate. Style: General Training Section 3 or Academic Passage 1 style.";
-  else difficultyContext = "Topic: Scientific, philosophical, or complex academic subject. Vocabulary: Advanced/C1. Style: IELTS Academic Reading Passage 3 style.";
+const readingQuestionSchema = {
+  type: Type.OBJECT,
+  properties: {
+    id: { type: Type.NUMBER },
+    type: { type: Type.STRING, description: "One of: 'mcq', 'tfng', 'ynng', 'matching', 'completion'" },
+    question: { type: Type.STRING },
+    options: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          text: { type: Type.STRING }
+        },
+        required: ["id", "text"]
+      }
+    },
+    correctAnswer: { type: Type.STRING }
+  },
+  required: ["id", "type", "question", "options", "correctAnswer"]
+};
 
-  const prompt = `Generate an IELTS Reading task.
-  Difficulty Level: ${difficulty}
-  ${difficultyContext}
-  Questions required: ${qCount}.
-  Return JSON format with 'title', 'passage', and 'questions' array. Each question must have 'id', 'question', 'options' (array of {id, text}), and 'correctAnswer' (string, e.g. 'A').`;
+export const generateReadingTask = async (section: number): Promise<ReadingTask> => {
+  const sectionInfo: Record<number, { desc: string; words: string }> = {
+    1: { desc: "IELTS Reading Passage 1 (easiest): General Training style — everyday or workplace topic, factual and easy to follow.", words: "500-700" },
+    2: { desc: "IELTS Reading Passage 2 (medium): workplace, social or historical topic with some abstract ideas and opinions.", words: "700-850" },
+    3: { desc: "IELTS Reading Passage 3 (hardest): IELTS Academic style — scientific, philosophical or technical subject with a dense, complex argument.", words: "800-1000" }
+  };
+  const info = sectionInfo[section] || sectionInfo[1];
+  const qCount = section === 1 ? 14 : 13;
+
+  const prompt = `Generate ${info.desc}
+  Passage length: ${info.words} words, written in clear academic English, split into paragraphs.
+  If you include paragraph-matching questions, label each paragraph at its start with [A], [B], [C] etc.
+
+  Questions: EXACTLY ${qCount} questions with a realistic IELTS mix of these types (order randomly mixed):
+  - 'mcq': a question with 4 options (ids "A","B","C","D"). correctAnswer = option id.
+  - 'tfng': a statement; options exactly [{"id":"True","text":"True"},{"id":"False","text":"False"},{"id":"Not Given","text":"Not Given"}]. correctAnswer = "True"|"False"|"Not Given".
+  - 'ynng': a statement about the writer's claims; options [{"id":"Yes","text":"Yes"},{"id":"No","text":"No"},{"id":"Not Given","text":"Not Given"}]. correctAnswer = "Yes"|"No"|"Not Given".
+  - 'matching': match an item to an option (e.g. paragraph letter or heading); provide 4-7 options with ids "A","B","C"... correctAnswer = the matching option id.
+  - 'completion': a sentence, note, summary or table row with a blank written as "_____"; options = []; correctAnswer = missing word(s), max 3 words, copied exactly from the passage.
+
+  'question' field holds the question text / statement / gapped sentence. Questions must be answerable ONLY from the passage. Plain JSON, no explanations.`;
 
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
@@ -381,7 +413,7 @@ export const generateReadingTask = async (difficulty: string, qCount: number): P
           passage: { type: Type.STRING },
           questions: {
             type: Type.ARRAY,
-            items: questionSchema
+            items: readingQuestionSchema
           }
         },
         required: ["title", "passage", "questions"]

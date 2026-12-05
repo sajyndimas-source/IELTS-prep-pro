@@ -21,6 +21,7 @@ export interface TranscriptionItem {
 
 export interface ReadingQuestion {
   id: number;
+  type?: string;
   question: string;
   options: { id: string; text: string }[];
   correctAnswer: string;

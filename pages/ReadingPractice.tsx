@@ -18,8 +18,7 @@ const ReadingPractice: React.FC = () => {
   const [aiFeedback, setAiFeedback] = useState<string>('');
   const [showConfig, setShowConfig] = useState<boolean>(true);
 
-  const [difficulty, setDifficulty] = useState<string>('Medium');
-  const [qCount, setQCount] = useState<number>(3);
+  const [section, setSection] = useState<number>(1);
 
   const startTask = async () => {
     setShowConfig(false);
@@ -28,7 +27,7 @@ const ReadingPractice: React.FC = () => {
     setAnswers({});
     setAiFeedback('');
     try {
-      const newTask = await generateReadingTask(difficulty, qCount);
+      const newTask = await generateReadingTask(section);
       setTask(newTask);
     } catch (error) {
       console.error("Failed to fetch reading task:", error);
@@ -44,14 +43,19 @@ const ReadingPractice: React.FC = () => {
     setAnswers(prev => ({ ...prev, [questionId]: optionId }));
   };
 
+  const normalize = (s: string) => (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+  const isCorrect = (q: any) => q.type === 'completion'
+    ? normalize(answers[q.id]) === normalize(q.correctAnswer)
+    : answers[q.id] === q.correctAnswer;
+
   const checkAnswers = async () => {
     if (!task) return;
     let correctCount = 0;
     const errors: any[] = [];
 
     task.questions.forEach(q => {
-      const isCorrect = answers[q.id] === q.correctAnswer;
-      if (isCorrect) {
+      if (isCorrect(q)) {
         correctCount++;
       } else {
         errors.push({
@@ -76,20 +80,20 @@ const ReadingPractice: React.FC = () => {
     }
   };
 
-  const difficultyInfo = {
-    Easy: {
-      label: language === 'ru' ? 'Легко' : 'Оңай',
-      desc: language === 'ru' ? 'General Training (бытовые темы)' : 'General Training (күнделікті тақырыптар)',
+  const sectionInfo = {
+    1: {
+      label: language === 'ru' ? 'Секция 1' : '1-бөлім',
+      desc: language === 'ru' ? 'Легкий текст · 14 вопросов' : 'Оңай мәтін · 14 сұрақ',
       icon: '🌿'
     },
-    Medium: {
-      label: language === 'ru' ? 'Средне' : 'Орташа',
-      desc: language === 'ru' ? 'Статьи из газет и журналов' : 'Газет пен журнал мақалалары',
+    2: {
+      label: language === 'ru' ? 'Секция 2' : '2-бөлім',
+      desc: language === 'ru' ? 'Средний текст · 13 вопросов' : 'Орташа мәтін · 13 сұрақ',
       icon: '📰'
     },
-    Hard: {
-      label: language === 'ru' ? 'Сложно' : 'Қиын',
-      desc: language === 'ru' ? 'IELTS Academic (научные тексты)' : 'IELTS Academic (ғылыми мәтіндер)',
+    3: {
+      label: language === 'ru' ? 'Секция 3' : '3-бөлім',
+      desc: language === 'ru' ? 'Сложный текст · 13 вопросов' : 'Қиын мәтін · 13 сұрақ',
       icon: '🎓'
     }
   };
@@ -113,58 +117,40 @@ const ReadingPractice: React.FC = () => {
           <div className="space-y-8">
             <section>
               <h4 className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 mb-4 ml-2">
-                {language === 'ru' ? 'УРОВЕНЬ СЛОЖНОСТИ' : 'КҮРДЕЛІЛІК ДЕҢГЕЙІ'}
+                {language === 'ru' ? 'ВЫБЕРИТЕ СЕКЦИЮ' : 'БӨЛІМДІ ТАҢДАҢЫЗ'}
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {['Easy', 'Medium', 'Hard'].map(level => {
-                  const info = difficultyInfo[level as keyof typeof difficultyInfo];
+                {([1, 2, 3] as const).map(num => {
+                  const info = sectionInfo[num];
                   return (
-                    <button 
-                      key={level}
-                      onClick={() => setDifficulty(level)}
+                    <button
+                      key={num}
+                      onClick={() => setSection(num)}
                       className={`group p-5 rounded-3xl text-left transition-all border-2 flex flex-col gap-2 ${
-                        difficulty === level 
-                          ? 'bg-blue-600 border-blue-500 text-white shadow-xl shadow-blue-500/20' 
+                        section === num
+                          ? 'bg-blue-600 border-blue-500 text-white shadow-xl shadow-blue-500/20'
                           : (theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-600' : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300')
                       }`}
                     >
                       <span className="text-2xl group-hover:scale-110 transition-transform mb-1">{info.icon}</span>
                       <span className="font-black text-sm">{info.label}</span>
-                      <span className={`text-[10px] leading-tight opacity-60 ${difficulty === level ? 'text-blue-100' : ''}`}>
+                      <span className={`text-[10px] leading-tight opacity-60 ${section === num ? 'text-blue-100' : ''}`}>
                         {info.desc}
                       </span>
                     </button>
                   );
                 })}
               </div>
+              <p className="text-center text-[11px] opacity-40 mt-4 font-bold">
+                {language === 'ru' ? 'Полный тест IELTS Reading = 3 секции · 40 вопросов' : 'Толық IELTS Reading тесті = 3 бөлім · 40 сұрақ'}
+              </p>
             </section>
 
-            <section>
-              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 mb-4 ml-2">
-                {language === 'ru' ? 'КОЛИЧЕСТВО ВОПРОСОВ' : 'СҰРАҚТАР САНЫ'}
-              </h4>
-              <div className="grid grid-cols-3 gap-3">
-                {[3, 5, 7].map(count => (
-                  <button 
-                    key={count}
-                    onClick={() => setQCount(count)}
-                    className={`py-4 rounded-2xl text-sm font-black transition-all border-2 ${
-                      qCount === count 
-                        ? 'bg-blue-600 border-blue-500 text-white shadow-lg' 
-                        : (theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-600' : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300')
-                    }`}
-                  >
-                    {count}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <button 
+            <button
               onClick={startTask}
               className="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-xl hover:bg-blue-700 transition-all shadow-xl shadow-blue-900/20 active:scale-95 flex items-center justify-center gap-3 mt-4"
             >
-              {language === 'ru' ? 'Начать чтение 🚀' : 'Оқуды бастау 🚀'}
+              {language === 'ru' ? 'Начать тест 🚀' : 'Тесті бастау 🚀'}
             </button>
           </div>
         </motion.div>
@@ -177,7 +163,7 @@ const ReadingPractice: React.FC = () => {
       <div className="min-h-screen flex flex-col items-center justify-center p-10 text-center">
         <motion.div animate={{ rotate: 360 }} transition={{ duration: 2, repeat: Infinity, ease: "linear" }} className="text-6xl mb-8">❄️</motion.div>
         <h2 className="text-2xl md:text-3xl font-black">
-          {language === 'ru' ? `Генерируем текст уровня ${difficultyInfo[difficulty as keyof typeof difficultyInfo].label}...` : `${difficultyInfo[difficulty as keyof typeof difficultyInfo].label} деңгейлі мәтін жасалуда...`}
+          {language === 'ru' ? `Генерируем текст секции ${section}...` : `${section}-бөлім мәтіні жасалуда...`}
         </h2>
         <p className="mt-4 opacity-50 font-bold uppercase tracking-widest text-[10px]">AI-Powered Reading Module</p>
       </div>
@@ -206,9 +192,9 @@ const ReadingPractice: React.FC = () => {
             <div className={`p-6 md:p-8 border-b border-inherit ${theme === 'dark' ? 'bg-slate-800/30' : 'bg-slate-50/50'}`}>
               <div className="flex items-center justify-between mb-2">
                  <h1 className="text-xl md:text-2xl font-black">{task.title}</h1>
-                 <span className="text-2xl">{difficultyInfo[difficulty as keyof typeof difficultyInfo].icon}</span>
+                 <span className="text-2xl">{sectionInfo[section as keyof typeof sectionInfo].icon}</span>
               </div>
-              <p className="text-[10px] text-blue-500 uppercase font-black tracking-[0.2em]">IELTS {difficulty} Level Practice</p>
+              <p className="text-[10px] text-blue-500 uppercase font-black tracking-[0.2em]">IELTS Reading — Section {section}</p>
             </div>
             <div className="p-6 md:p-10 max-h-[50vh] lg:max-h-[60vh] overflow-y-auto custom-scrollbar" style={{ fontSize: `${fontSize}px` }}>
               <div className="leading-relaxed space-y-4 md:space-y-6 opacity-90 font-serif">
@@ -219,10 +205,25 @@ const ReadingPractice: React.FC = () => {
 
           <div className="space-y-4 md:space-y-6">
             {task.questions.map((q, qIdx) => (
-              <div key={q.id} className={`rounded-3xl md:rounded-[2.5rem] shadow-lg p-6 md:p-8 border transition-all ${isSubmitted ? (answers[q.id] === q.correctAnswer ? 'border-green-500 bg-green-500/5' : 'border-red-500 bg-red-500/5 shadow-red-500/10') : (theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200')}`}>
+              <div key={q.id} className={`rounded-3xl md:rounded-[2.5rem] shadow-lg p-6 md:p-8 border transition-all ${isSubmitted ? (isCorrect(q) ? 'border-green-500 bg-green-500/5' : 'border-red-500 bg-red-500/5 shadow-red-500/10') : (theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200')}`}>
+                <div className="flex items-center gap-3 mb-3">
+                  <span className="px-2 py-0.5 rounded-md bg-slate-500/10 text-[9px] font-black uppercase tracking-widest opacity-60">
+                    {q.type === 'tfng' ? 'True / False / Not Given' : q.type === 'ynng' ? 'Yes / No / Not Given' : q.type === 'completion' ? 'Complete the gap' : q.type === 'matching' ? 'Matching' : 'Multiple choice'}
+                  </span>
+                </div>
                 <p className="font-black mb-6 text-base md:text-lg leading-tight flex gap-3">
                   <span className="text-blue-500 opacity-50">{qIdx + 1}.</span> {q.question}
                 </p>
+                {q.type === 'completion' ? (
+                  <input
+                    type="text"
+                    disabled={isSubmitted}
+                    value={answers[q.id] || ''}
+                    onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+                    placeholder={language === 'ru' ? 'Впишите слово(а)...' : 'Сөзді(дерді) жазыңыз...'}
+                    className={`w-full p-4 md:p-5 rounded-2xl border-2 text-sm font-bold outline-none transition-all ${isSubmitted ? (isCorrect(q) ? 'border-green-500 bg-green-500/10' : 'border-red-500 bg-red-500/10') : 'border-slate-500/20 bg-slate-500/5'}`}
+                  />
+                ) : (
                 <div className="space-y-2 md:space-y-3">
                   {q.options?.map(opt => (
                     <button key={opt.id} disabled={isSubmitted} onClick={() => handleSelectOption(q.id, opt.id)} className={`w-full text-left p-4 md:p-5 rounded-2xl border-2 text-sm flex items-center gap-4 transition-all ${answers[q.id] === opt.id ? 'bg-blue-600 border-blue-600 text-white shadow-lg' : 'border-slate-500/10 hover:border-blue-500/30 hover:bg-slate-500/5'}`}>
@@ -231,7 +232,8 @@ const ReadingPractice: React.FC = () => {
                     </button>
                   ))}
                 </div>
-                {isSubmitted && answers[q.id] !== q.correctAnswer && (
+                )}
+                {isSubmitted && !isCorrect(q) && (
                   <p className="mt-4 text-[10px] font-black text-green-500 uppercase tracking-widest border-t border-green-500/20 pt-4">
                     {language === 'ru' ? 'Правильный ответ' : 'Дұрыс жауап'}: {q.correctAnswer}
                   </p>
