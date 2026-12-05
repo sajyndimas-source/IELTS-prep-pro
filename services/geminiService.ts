@@ -472,33 +472,53 @@ export const generateSpeakingCard = async (): Promise<SpeakingCard> => {
     
   } catch (error: any) {
     console.error("API Error details:", error);
-    
-    // Fallback speaking cards
-    const fallbackCards = [
-      {
-        topic: "Describe a skill you would like to learn",
-        category: "Skills & Education",
-        prompts: [
-          "What the skill is",
-          "Why you want to learn it",
-          "How you would learn it",
-          "And explain how this skill would benefit you"
-        ]
-      },
-      {
-        topic: "Describe a historical place you visited",
-        category: "History and Culture",
-        prompts: [
-          "Where this place is located",
-          "When you went there and who you went with",
-          "What you saw and did there",
-          "And explain why you found this place interesting"
-        ]
-      }
-    ];
-    
-    return fallbackCards[Math.floor(Math.random() * fallbackCards.length)];
+    return getFallbackSpeakingCard();
   }
+};
+
+const FALLBACK_CARDS: SpeakingCard[] = [
+  { topic: "Describe a skill you would like to learn", category: "Skills & Education", prompts: ["What the skill is", "Why you want to learn it", "How you would learn it", "And explain how this skill would benefit you"] },
+  { topic: "Describe a historical place you visited", category: "History and Culture", prompts: ["Where this place is located", "When you went there and who you went with", "What you saw and did there", "And explain why you found this place interesting"] },
+  { topic: "Describe your favorite book", category: "Hobbies & Leisure", prompts: ["What the book is about", "When you first read it", "Why you enjoyed it", "And explain what you learned from it"] },
+  { topic: "Describe a movie you recently watched", category: "Hobbies & Leisure", prompts: ["What the movie is about", "When and where you watched it", "Who you watched it with", "And explain why you liked or disliked it"] },
+  { topic: "Describe your best friend", category: "People", prompts: ["Who your best friend is", "How you met", "What you usually do together", "And explain why you value this friendship"] },
+  { topic: "Describe your childhood home", category: "Places", prompts: ["Where your childhood home was", "What it looked like", "What memories you have of it", "And explain how you feel about it now"] },
+  { topic: "Describe a festival in your country", category: "Culture", prompts: ["What the festival is called", "When and how it is celebrated", "What special food or activities there are", "And explain why it is important to people"] },
+  { topic: "Describe a piece of technology you use daily", category: "Technology", prompts: ["What the technology is", "How often you use it", "What you use it for", "And explain how it has changed your life"] },
+  { topic: "Describe a teacher who influenced you", category: "Education", prompts: ["Who the teacher is", "What subject they taught", "What made them special", "And explain how they influenced you"] },
+  { topic: "Describe a vacation you enjoyed", category: "Travel", prompts: ["Where you went", "Who you went with", "What activities you did", "And explain why you enjoyed it so much"] },
+  { topic: "Describe your favorite season", category: "Nature", prompts: ["Which season it is", "What the weather is like", "What activities people do in this season", "And explain why it is your favorite"] },
+  { topic: "Describe a sport you like to watch", category: "Hobbies & Leisure", prompts: ["What the sport is", "How often you watch it", "Who your favorite team or player is", "And explain why you enjoy watching it"] },
+  { topic: "Describe an animal you like", category: "Nature", prompts: ["What the animal is", "Where it lives", "What it looks like and how it behaves", "And explain why you like it"] },
+  { topic: "Describe a building you admire", category: "Places", prompts: ["Where the building is", "What it looks like", "What it is used for", "And explain why you admire it"] },
+  { topic: "Describe a song you love", category: "Hobbies & Leisure", prompts: ["What the song is and who sings it", "When you first heard it", "What the song is about", "And explain why you love it"] },
+  { topic: "Describe your daily routine", category: "Lifestyle", prompts: ["What time you usually wake up", "What you do during the day", "What you do in the evening", "And explain whether you enjoy your routine"] },
+  { topic: "Describe a restaurant you enjoy", category: "Food", prompts: ["Where the restaurant is", "What kind of food they serve", "What the atmosphere is like", "And explain why you enjoy going there"] },
+  { topic: "Describe your favorite mode of transport", category: "Travel", prompts: ["What the transport is", "How often you use it", "What you like about it", "And explain how it compares to other options"] },
+  { topic: "Describe a happy memory from childhood", category: "People", prompts: ["What the memory is about", "How old you were", "Who was with you", "And explain why it makes you happy"] },
+  { topic: "Describe something you made yourself", category: "Hobbies & Leisure", prompts: ["What you made", "When and why you made it", "What materials or tools you used", "And explain how you felt when you finished"] },
+  { topic: "Describe a person you admire", category: "People", prompts: ["Who the person is", "How you know them", "What qualities they have", "And explain why you admire them"] },
+  { topic: "Describe a city you would like to live in", category: "Places", prompts: ["Which city it is", "What you know about it", "Why you would like to live there", "And explain what challenges you might face"] },
+  { topic: "Describe your favorite photograph", category: "Hobbies & Leisure", prompts: ["What the photograph shows", "When and where it was taken", "Who is in it", "And explain why it is special to you"] },
+  { topic: "Describe a garden you like", category: "Nature", prompts: ["Where the garden is", "What plants grow there", "When you visit it", "And explain why you like it"] },
+  { topic: "Describe a traditional product from your country", category: "Culture", prompts: ["What the product is", "How it is made", "Where people buy it", "And explain why it is famous"] },
+  { topic: "Describe a wedding you attended", category: "Events", prompts: ["Whose wedding it was", "Where and when it took place", "What happened at the wedding", "And explain why you enjoyed it"] },
+  { topic: "Describe a piece of art you like", category: "Culture", prompts: ["What the artwork is", "Where you saw it", "What you like about it", "And explain what feelings it gives you"] },
+  { topic: "Describe your first job", category: "Work", prompts: ["What the job was", "How you got it", "What your responsibilities were", "And explain what you learned from it"] },
+  { topic: "Describe a shopping center you know", category: "Places", prompts: ["Where it is located", "What shops it has", "When you usually go there", "And explain what you like or dislike about it"] },
+  { topic: "Describe a sport you play or would like to play", category: "Hobbies & Leisure", prompts: ["What the sport is", "When you started playing it", "Who you play with", "And explain why you enjoy it"] },
+  { topic: "Describe a time when you helped someone", category: "People", prompts: ["Who you helped and how you know them", "What the situation was", "What you did to help", "And explain how you felt afterwards"] },
+  { topic: "Describe a noisy place you have been to", category: "Places", prompts: ["Where the place is", "What made it noisy", "When you were there", "And explain how you felt about it"] },
+];
+
+let lastFallbackIndex = -1;
+const getFallbackSpeakingCard = (): SpeakingCard => {
+  let idx = Math.floor(Math.random() * FALLBACK_CARDS.length);
+  if (idx === lastFallbackIndex) {
+    idx = (idx + 1) % FALLBACK_CARDS.length;
+  }
+  lastFallbackIndex = idx;
+  return FALLBACK_CARDS[idx];
 };
 
 export const askIELTSBuddy = async (message: string): Promise<string> => {
