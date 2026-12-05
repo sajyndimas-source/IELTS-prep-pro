@@ -2,31 +2,32 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
-import { generateListeningTask, generateSpeech } from '../services/geminiService';
-import { decode, decodeAudioData } from '../services/audioUtils';
+import { generateListeningTask } from '../services/geminiService';
 
 const ListeningPractice: React.FC = () => {
   const { theme } = useApp();
   const [loading, setLoading] = useState(false);
   const [task, setTask] = useState<any | null>(null);
-  const [audioBase64, setAudioBase64] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [score, setScore] = useState(0);
+  const [difficulty, setDifficulty] = useState<string>('Medium');
 
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  const speechRate = (difficulty: string) => difficulty === 'Easy' ? 0.85 : difficulty === 'Hard' ? 1.1 : 0.95;
 
   const startTask = async (difficulty: string) => {
     setLoading(true);
     setIsSubmitted(false);
     setAnswers({});
+    window.speechSynthesis?.cancel();
+    setIsPlaying(false);
     try {
       const newTask = await generateListeningTask(difficulty);
       setTask(newTask);
-      const audioData = await generateSpeech(newTask.transcript, newTask.isDialogue, difficulty);
-      setAudioBase64(audioData);
+      setDifficulty(difficulty);
     } catch (e) {
       console.error(e);
       alert("Не удалось загрузить задание. Попробуйте еще раз.");
@@ -35,25 +36,21 @@ const ListeningPractice: React.FC = () => {
     }
   };
 
-  const playAudio = async () => {
-    if (!audioBase64) return;
+  const playAudio = () => {
+    if (!task || !window.speechSynthesis) return;
     if (isPlaying) {
-      sourceRef.current?.stop();
+      window.speechSynthesis.cancel();
       setIsPlaying(false);
       return;
     }
-    if (!audioContextRef.current) {
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
-    }
-    const ctx = audioContextRef.current;
-    if (ctx.state === 'suspended') await ctx.resume();
-    const buffer = await decodeAudioData(decode(audioBase64), ctx, 24000, 1);
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(ctx.destination);
-    source.onended = () => setIsPlaying(false);
-    source.start(0);
-    sourceRef.current = source;
+    const utterance = new SpeechSynthesisUtterance(task.transcript);
+    utterance.lang = 'en-US';
+    utterance.rate = speechRate(difficulty);
+    utterance.onend = () => setIsPlaying(false);
+    utterance.onerror = () => setIsPlaying(false);
+    utteranceRef.current = utterance;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
     setIsPlaying(true);
   };
 
@@ -99,7 +96,7 @@ const ListeningPractice: React.FC = () => {
     <div className="max-w-4xl mx-auto px-4 md:px-6 py-8 md:py-12">
       <header className="mb-8 md:mb-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <button onClick={() => setTask(null)} className="text-[10px] font-black opacity-40 hover:opacity-100 uppercase tracking-widest mb-2 flex items-center gap-2">
+          <button onClick={() => { window.speechSynthesis?.cancel(); setIsPlaying(false); setTask(null); }} className="text-[10px] font-black opacity-40 hover:opacity-100 uppercase tracking-widest mb-2 flex items-center gap-2">
             <span>←</span> В меню
           </button>
           <h2 className="text-2xl md:text-3xl font-black">{task.title}</h2>
