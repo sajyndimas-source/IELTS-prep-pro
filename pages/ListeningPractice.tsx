@@ -3,6 +3,7 @@ import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { generateListeningTask, generateSpeech } from '../services/geminiService';
+import { applyTextHighlight, clearTextHighlight } from '../services/highlight';
 import { decode, decodeAudioData } from '../services/audioUtils';
 
 const ListeningPractice: React.FC = () => {
@@ -24,6 +25,7 @@ const ListeningPractice: React.FC = () => {
     setIsSubmitted(false);
     setAnswers({});
     setAudioBase64(null);
+    clearTextHighlight();
     try {
       const newTask = await generateListeningTask(difficulty);
       setTask(newTask);
@@ -117,7 +119,11 @@ const ListeningPractice: React.FC = () => {
           </button>
           <h2 className="text-2xl md:text-3xl font-black">{task.title}</h2>
         </div>
-        {isSubmitted && <div className="bg-blue-600 text-white px-6 py-2 rounded-xl font-black text-lg shadow-xl">Score: {score}/{task.questions.length}</div>}
+        <div className="flex items-center gap-2">
+          <button onClick={applyTextHighlight} title="Выделить текст" className="w-10 h-10 rounded-xl bg-slate-500/10 hover:bg-yellow-400 hover:text-black transition-all text-lg">🖍️</button>
+          <button onClick={clearTextHighlight} title="Убрать выделение" className="w-10 h-10 rounded-xl bg-slate-500/10 hover:bg-red-500 hover:text-white transition-all text-sm font-black">✕</button>
+          {isSubmitted && <div className="bg-blue-600 text-white px-6 py-2 rounded-xl font-black text-lg shadow-xl">Score: {score}/{task.questions.length}</div>}
+        </div>
       </header>
 
       <div className={`p-6 md:p-12 rounded-2xl md:rounded-[3.5rem] border mb-8 md:mb-12 flex flex-col md:flex-row items-center gap-6 md:gap-10 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-2xl'}`}>

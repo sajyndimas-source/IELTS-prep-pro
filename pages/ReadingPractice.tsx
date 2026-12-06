@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { generateReadingTask, getReadingAnalysis } from '../services/geminiService';
+import { applyTextHighlight, clearTextHighlight } from '../services/highlight';
 import { ReadingTask } from '../types';
 
 const ReadingPractice: React.FC = () => {
@@ -26,6 +27,7 @@ const ReadingPractice: React.FC = () => {
     setIsSubmitted(false);
     setAnswers({});
     setAiFeedback('');
+    clearTextHighlight();
     try {
       const newTask = await generateReadingTask(section);
       setTask(newTask);
@@ -181,6 +183,8 @@ const ReadingPractice: React.FC = () => {
           </button>
           <div className="flex items-center gap-4">
              <div className={`flex rounded-xl overflow-hidden border ${theme === 'dark' ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white shadow-sm'}`}>
+                <button onClick={applyTextHighlight} title={language === 'ru' ? 'Выделить выбранный текст' : 'Таңдалған мәтінді белгілеу'} className="px-3 py-2 hover:bg-yellow-400 hover:text-black transition-colors border-r border-inherit text-sm">🖍️</button>
+                <button onClick={clearTextHighlight} title={language === 'ru' ? 'Убрать выделение' : 'Белгілеуді өшіру'} className="px-3 py-2 hover:bg-red-500 hover:text-white transition-colors border-r border-inherit text-sm">✕</button>
                 <button onClick={() => setFontSize(Math.max(14, fontSize - 2))} className="px-4 py-2 hover:bg-blue-500 hover:text-white transition-colors border-r border-inherit font-bold">A-</button>
                 <button onClick={() => setFontSize(Math.min(32, fontSize + 2))} className="px-4 py-2 hover:bg-blue-500 hover:text-white transition-colors font-bold">A+</button>
              </div>
