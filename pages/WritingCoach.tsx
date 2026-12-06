@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { getWritingFeedback, generateWritingTopic } from '../services/geminiService';
+import Task1Chart from '../components/Task1Chart';
 import { WritingFeedback } from '../types';
 import { useApp } from '../context/AppContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -12,7 +13,7 @@ const WritingCoach: React.FC = () => {
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
   const [loading, setLoading] = useState(false);
   const [isGeneratingTopic, setIsGeneratingTopic] = useState(false);
-  const [topic, setTopic] = useState<{title: string, prompt: string} | null>(null);
+  const [topic, setTopic] = useState<any | null>(null);
 
   const handleSubmit = async () => {
     if (essay.trim().length < 30) {
@@ -101,6 +102,19 @@ const WritingCoach: React.FC = () => {
               <p className={`text-sm md:text-lg leading-relaxed ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
                 {topic.prompt}
               </p>
+              {task === 'Task 1' && topic.chartType && (
+                <div className={`mt-6 p-4 md:p-6 rounded-xl border ${theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-white border-slate-200'}`}>
+                  <Task1Chart
+                    chartType={topic.chartType}
+                    xLabels={topic.xLabels}
+                    series={topic.series}
+                    pieData={topic.pieData}
+                    columns={topic.columns}
+                    rows={topic.rows}
+                    theme={theme}
+                  />
+                </div>
+              )}
             </motion.div>
           ) : !isGeneratingTopic && (
             <div key="topic-empty" className="py-6 md:py-10 text-center opacity-30">

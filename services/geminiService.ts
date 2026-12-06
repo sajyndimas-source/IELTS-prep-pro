@@ -294,9 +294,85 @@ export const generateGrammarTopic = async (topic: string): Promise<any[]> => {
   return pickFallback(FALLBACK_GRAMMAR, topic);
 };
 
-export const generateWritingTopic = async (taskType: string): Promise<{title: string, prompt: string}> => {
-  const prompt = `Generate ONE specific IELTS Writing ${taskType} question. Topic: common IELTS theme. Return JSON.`;
-  
+export const generateWritingTopic = async (taskType: string): Promise<any> => {
+  if (taskType === 'Task 1') {
+    const prompt = `Generate ONE IELTS Academic Writing Task 1 question with REAL chart data.
+    Randomly choose ONE visual type: 'line' (trend over time), 'bar' (comparison between categories), 'pie' (proportions/percentages) or 'table' (figures in a table).
+    Pick a realistic IELTS topic (e.g. population, energy use, tourism, sales, emissions, study habits, technology adoption).
+    Return JSON:
+    - title: short chart title
+    - prompt: the task instruction sentence, e.g. "The line graph below shows..."
+    - chartType: "line" | "bar" | "pie" | "table"
+    - For line/bar: xLabels (4-6 time periods or categories), series (1-3 items {name, values} with same length as xLabels, realistic numbers)
+    - For pie: pieData (3-5 items {name, value} percentages summing to ~100)
+    - For table: columns (3-5 column headers) and rows (4-7 rows of cells)
+    Data must be internally consistent and realistic.`;
+
+    try {
+      const response = await makeAPICallWithRetry(
+        () => ai.models.generateContent({
+          model: "gemini-3-flash-preview",
+          contents: prompt,
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                prompt: { type: Type.STRING },
+                chartType: { type: Type.STRING },
+                xLabels: { type: Type.ARRAY, items: { type: Type.STRING } },
+                series: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      name: { type: Type.STRING },
+                      values: { type: Type.ARRAY, items: { type: Type.NUMBER } }
+                    },
+                    required: ["name", "values"]
+                  }
+                },
+                pieData: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      name: { type: Type.STRING },
+                      value: { type: Type.NUMBER }
+                    },
+                    required: ["name", "value"]
+                  }
+                },
+                columns: { type: Type.ARRAY, items: { type: Type.STRING } },
+                rows: { type: Type.ARRAY, items: { type: Type.ARRAY, items: { type: Type.STRING } } }
+              },
+              required: ["title", "prompt", "chartType"]
+            }
+          }
+        }),
+        'writing-topic-task1'
+      );
+      const parsed = JSON.parse(response.text);
+      if (parsed && parsed.chartType) return parsed;
+    } catch (error: any) {
+      console.error('Task 1 topic generation error:', error);
+    }
+    return {
+      title: 'Visitor numbers to three London museums',
+      prompt: 'The chart below shows the number of visitors to three museums in London from 2000 to 2020.',
+      chartType: 'bar',
+      xLabels: ['2000', '2005', '2010', '2015', '2020'],
+      series: [
+        { name: 'British Museum', values: [4.2, 4.8, 5.5, 6.1, 6.8] },
+        { name: 'National Gallery', values: [3.5, 4.1, 4.6, 5.0, 5.4] },
+        { name: 'Tate Modern', values: [1.2, 2.0, 2.9, 3.8, 4.5] }
+      ]
+    };
+  }
+
+  const prompt = `Generate ONE specific IELTS Writing Task 2 question. Topic: common IELTS theme (education, technology, environment, health, society, work). Return JSON with title and prompt. The prompt must be a full question asking to discuss both views or give opinion.`;
+
   try {
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
@@ -319,17 +395,10 @@ export const generateWritingTopic = async (taskType: string): Promise<{title: st
     return JSON.parse(response.text);
   } catch (error: any) {
     console.error('Writing topic generation error:', error);
-    const fallbackTopics = {
-      'Task 1': {
-        title: 'Academic Writing Task 1',
-        prompt: 'The chart below shows the number of men and women in further education in Britain in three periods and whether they were studying full-time or part-time. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.'
-      },
-      'Task 2': {
-        title: 'Education and Technology',
-        prompt: 'Some people believe that technology has made our lives more complex, while others think it has made them easier. Discuss both views and give your own opinion.'
-      }
+    return {
+      title: 'Education and Technology',
+      prompt: 'Some people believe that technology has made our lives more complex, while others think it has made them easier. Discuss both views and give your own opinion.'
     };
-    return fallbackTopics[taskType as keyof typeof fallbackTopics] || fallbackTopics['Task 2'];
   }
 };
 
