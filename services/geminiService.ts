@@ -96,7 +96,7 @@ export const generateDiagnosticTest = async (): Promise<any> => {
   JSON format. All questions in English. Options A, B, C.`;
   
   const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
+    model: "gemini-3.5-flash",
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -265,7 +265,7 @@ export const generateVocabTopic = async (topic: string): Promise<VocabItem[]> =>
     const prompt = `Generate 20 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in Russian and short examples. Vary difficulty from B2 to C1. JSON format.`;
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-3.5-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -298,7 +298,7 @@ export const generateGrammarTopic = async (topic: string): Promise<any[]> => {
     const prompt = `Explain IELTS Grammar topic: "${topic}". Provide 3 key rules with examples. JSON format.`;
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-3.5-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -343,7 +343,7 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
     try {
       const response = await makeAPICallWithRetry(
         () => ai.models.generateContent({
-          model: "gemini-3-flash-preview",
+          model: "gemini-3.5-flash",
           contents: prompt,
           config: {
             responseMimeType: "application/json",
@@ -408,7 +408,7 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
   try {
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-3.5-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -427,10 +427,14 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
     return JSON.parse(response.text);
   } catch (error: any) {
     console.error('Writing topic generation error:', error);
-    return {
-      title: 'Education and Technology',
-      prompt: 'Some people believe that technology has made our lives more complex, while others think it has made them easier. Discuss both views and give your own opinion.'
-    };
+    const task2Fallbacks = [
+      { title: 'Education and Technology', prompt: 'Some people believe that technology has made our lives more complex, while others think it has made them easier. Discuss both views and give your own opinion.' },
+      { title: 'Urban Living', prompt: 'Many people prefer to live in large cities, while others enjoy living in rural areas. Discuss both views and give your own opinion.' },
+      { title: 'Remote Work', prompt: 'Some people think that working from home benefits employees, while others believe it harms teamwork and career growth. Discuss both views and give your own opinion.' },
+      { title: 'Fast Food', prompt: 'The consumption of fast food has increased significantly. Do the advantages of this trend outweigh the disadvantages?' },
+      { title: 'Animal Testing', prompt: 'Some people argue that animal testing should be banned, while others say it is necessary for medical progress. Discuss both views and give your own opinion.' }
+    ];
+    return task2Fallbacks[Math.floor(Math.random() * task2Fallbacks.length)];
   }
 };
 
@@ -448,7 +452,7 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
   try {
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3-pro-preview",
+        model: "gemini-3.5-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -485,7 +489,7 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
     try {
       const response = await makeAPICallWithRetry(
         () => ai.models.generateContent({
-          model: "gemini-3-flash-preview",
+          model: "gemini-3.5-flash",
           contents: prompt,
           config: {
             responseMimeType: "application/json",
@@ -567,7 +571,7 @@ Questions: EXACTLY 14 questions in this distribution:
 
 Order the questions randomly mixed (not grouped by type). 'question' field holds the question text / statement / gapped sentence. Plain JSON, no explanations.`;
   const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
+    model: "gemini-3.5-flash",
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -636,7 +640,7 @@ export const generateReadingTask = async (section: number): Promise<ReadingTask>
   'question' field holds the question text / statement / gapped sentence. Questions must be answerable ONLY from the passage. Plain JSON, no explanations.`;
 
   const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
+    model: "gemini-3.5-flash",
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -741,7 +745,7 @@ export const generateSpeakingCard = async (): Promise<SpeakingCard> => {
     
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-3.5-flash",
         contents: [{ parts: [{ text: prompt }] }],
       }),
       'speaking-card'
@@ -811,7 +815,7 @@ const getFallbackSpeakingCard = (): SpeakingCard => {
 
 export const askIELTSBuddy = async (message: string): Promise<string> => {
   const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
+    model: 'gemini-3.5-flash',
     contents: message,
     config: { systemInstruction: 'You are IELTS Buddy. Speak Russian/Kazakh.' },
   });
@@ -820,7 +824,7 @@ export const askIELTSBuddy = async (message: string): Promise<string> => {
 
 export const getReadingAnalysis = async (score: number, total: number, passage: string, errors: any[]): Promise<string> => {
   const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
+    model: 'gemini-3.5-flash',
     contents: `Analyze reading score ${score}/${total}. Explain errors in Russian.`,
   });
   return response.text;
