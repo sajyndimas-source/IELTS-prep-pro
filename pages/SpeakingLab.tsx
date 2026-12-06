@@ -109,7 +109,7 @@ const SpeakingLab: React.FC = () => {
   };
 
   return (
-    <div className="p-8 max-w-7xl mx-auto min-h-screen flex flex-col lg:flex-row gap-10">
+    <div className="p-8 max-w-7xl mx-auto min-h-screen flex flex-col lg:grid lg:grid-cols-[1fr_auto_1fr] gap-10">
       <div className="flex-1 flex flex-col">
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -152,7 +152,7 @@ const SpeakingLab: React.FC = () => {
         </div>
       </div>
 
-      <div className="lg:w-[420px] lg:self-center flex justify-center">
+      <div className="w-full lg:w-[420px] flex justify-center lg:justify-self-center">
         <AnimatePresence>
           {cueCard ? (
             <motion.div 
