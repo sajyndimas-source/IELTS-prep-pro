@@ -122,7 +122,11 @@ const FALLBACK_VOCAB: Record<string, VocabItem[]> = {
     { word: 'literacy', explanation: 'Грамотность — умение читать и писать.', example: 'Financial literacy is important for adults.' },
     { word: 'scholarship', explanation: 'Стипендия — деньги за учёбу.', example: 'She won a scholarship to study abroad.' },
     { word: 'tuition', explanation: 'Плата за обучение.', example: 'Tuition fees have risen sharply.' },
-    { word: 'dropout', explanation: 'Бросить учёбу — перестать посещать занятия.', example: 'The dropout rate decreased last year.' }
+    { word: 'dropout', explanation: 'Бросить учёбу — перестать посещать занятия.', example: 'The dropout rate decreased last year.' },
+    { word: 'seminar', explanation: 'Семинар — групповое занятие для обсуждения.', example: 'The professor gave a seminar on AI.' },
+    { word: 'accommodate', explanation: 'Вмещать, предоставлять жильё.', example: 'The dorm can accommodate 200 students.' },
+    { word: 'meritocracy', explanation: 'Меритократия — власть заслуженных.', example: 'They believe in meritocracy at work.' },
+    { word: 'pedagogy', explanation: 'Педагогика — методика преподавания.', example: 'Modern pedagogy uses digital tools.' }
   ],
   Technology: [
     { word: 'innovative', explanation: 'Инновационный — использующий новые идеи.', example: 'The company is known for innovative products.' },
@@ -130,7 +134,11 @@ const FALLBACK_VOCAB: Record<string, VocabItem[]> = {
     { word: 'cutting-edge', explanation: 'Передовой, самый современный.', example: 'They use cutting-edge software.' },
     { word: 'user-friendly', explanation: 'Удобный в использовании.', example: 'The app has a user-friendly design.' },
     { word: 'obsolete', explanation: 'Устаревший — больше не нужный.', example: 'Fax machines are almost obsolete.' },
-    { word: 'reliable', explanation: 'Надёжный — можно доверять.', example: 'This is a reliable source of information.' }
+    { word: 'reliable', explanation: 'Надёжный — можно доверять.', example: 'This is a reliable source of information.' },
+    { word: 'breakthrough', explanation: 'Прорыв — важное открытие.', example: 'A breakthrough in battery tech.' },
+    { word: 'streamline', explanation: 'Упорядочить, оптимизировать процесс.', example: 'The app streamlines our workflow.' },
+    { word: 'hack', explanation: 'Взлом/лайфхак — неофициальный способ.', example: 'She found a life hack for studying.' },
+    { word: 'interface', explanation: 'Интерфейс — способ взаимодействия с устройством.', example: 'The interface is very intuitive.' }
   ],
   Environment: [
     { word: 'sustainable', explanation: 'Устойчивый — не вредящий природе в будущем.', example: 'We need sustainable energy sources.' },
@@ -138,7 +146,11 @@ const FALLBACK_VOCAB: Record<string, VocabItem[]> = {
     { word: 'renewable', explanation: 'Возобновляемый — solar, wind energy.', example: 'Renewable energy is growing fast.' },
     { word: 'degradation', explanation: 'Разрушение, ухудшение состояния.', example: 'Soil degradation is a serious problem.' },
     { word: 'biodiversity', explanation: 'Биоразнообразие — variety of life.', example: 'The park protects local biodiversity.' },
-    { word: 'conservation', explanation: 'Охрана, сохранение природы.', example: 'Wildlife conservation needs global support.' }
+    { word: 'conservation', explanation: 'Охрана, сохранение природы.', example: 'Wildlife conservation needs global support.' },
+    { word: 'habitat', explanation: 'Среда обитания животного/растения.', example: 'Pollution destroys animal habitats.' },
+    { word: 'carbon footprint', explanation: 'Углеродный след — выбросы CO2 от человека.', example: 'Flying increases your carbon footprint.' },
+    { word: 'deforestation', explanation: 'Вырубка лесов.', example: 'Deforestation causes climate change.' },
+    { word: 'endangered', explanation: 'Находящийся под угрозой исчезновения.', example: 'Tigers are endangered animals.' }
   ],
   Society: [
     { word: 'inequality', explanation: 'Неравенство — разница в возможностях.', example: 'Income inequality is rising.' },
@@ -146,7 +158,11 @@ const FALLBACK_VOCAB: Record<string, VocabItem[]> = {
     { word: 'demographic', explanation: 'Демографический — связанный с населением.', example: 'Demographic changes affect the economy.' },
     { word: 'cohesion', explanation: 'Сплочённость — единство общества.', example: 'Social cohesion is important for stability.' },
     { word: 'stigma', explanation: 'Стигма — негативное клеймо.', example: 'There is still a stigma around mental health.' },
-    { word: 'welfare', explanation: 'Благосостояние, социальная помощь.', example: 'The state provides welfare support.' }
+    { word: 'welfare', explanation: 'Благосостояние, социальная помощь.', example: 'The state provides welfare support.' },
+    { word: 'integration', explanation: 'Интеграция — встраивание в общество.', example: 'Language helps immigrant integration.' },
+    { word: 'prejudice', explanation: 'Предубеждение — предвзятое мнение.', example: 'Prejudice against immigrants is wrong.' },
+    { word: 'public sector', explanation: 'Государственный сектор.', example: 'She works in the public sector.' },
+    { word: 'grassroots', explanation: 'Народный, снизу доверху.', example: 'A grassroots movement started the change.' }
   ],
   Health: [
     { word: 'epidemic', explanation: 'Эпидемия — массовое распространение болезни.', example: 'The epidemic spread quickly.' },
@@ -154,7 +170,11 @@ const FALLBACK_VOCAB: Record<string, VocabItem[]> = {
     { word: 'prevention', explanation: 'Профилактика — предотвращение болезни.', example: 'Prevention is better than cure.' },
     { word: 'chronic', explanation: 'Хронический — длительный, постоянный.', example: 'Chronic diseases need long treatment.' },
     { word: 'immune', explanation: 'Иммунный — защищающий от болезней.', example: 'A strong immune system helps.' },
-    { word: 'sedentary', explanation: 'Малоподвижный — без физической активности.', example: 'A sedentary lifestyle is risky.' }
+    { word: 'sedentary', explanation: 'Малоподвижный — без физической активности.', example: 'A sedentary lifestyle is risky.' },
+    { word: 'diagnosis', explanation: 'Диагноз — определение болезни.', example: 'The diagnosis took two weeks.' },
+    { word: 'recovery', explanation: 'Выздоровление, восстановление.', example: 'Her recovery was fast.' },
+    { word: 'outbreak', explanation: 'Вспышка болезни.', example: 'The outbreak affected thousands.' },
+    { word: 'well-being', explanation: 'Благополучие — физическое и mental health.', example: 'Exercise improves well-being.' }
   ],
   Business: [
     { word: 'revenue', explanation: 'Доход, выручка компании.', example: 'Annual revenue grew by 10%.' },
@@ -162,7 +182,11 @@ const FALLBACK_VOCAB: Record<string, VocabItem[]> = {
     { word: 'merger', explanation: 'Слияние двух компаний.', example: 'The merger created a giant firm.' },
     { word: 'stakeholder', explanation: 'Заинтересованная сторона.', example: 'All stakeholders attended the meeting.' },
     { word: 'profit margin', explanation: 'Маржа прибыли — % от продаж.', example: 'Small shops have low profit margins.' },
-    { word: 'liquidity', explanation: 'Ликвидность — способность платить быстро.', example: 'The company lacks liquidity.' }
+    { word: 'liquidity', explanation: 'Ликвидность — способность платить быстро.', example: 'The company lacks liquidity.' },
+    { word: 'fluctuate', explanation: 'Колебаться — меняться вверх-вниз.', example: 'Oil prices fluctuate daily.' },
+    { word: 'dividend', explanation: 'Дивиденд — часть прибыли акционерам.', example: 'The stock pays a high dividend.' },
+    { word: 'franchise', explanation: 'Франшиза — бизнес по готовой модели.', example: 'He opened a coffee franchise.' },
+    { word: 'benchmark', explanation: 'Бенчмарк — стандарт для сравнения.', example: 'Sales exceeded the benchmark.' }
   ],
   Art: [
     { word: 'aesthetic', explanation: 'Эстетический — связанный с красотой.', example: 'The design has great aesthetic value.' },
@@ -170,7 +194,11 @@ const FALLBACK_VOCAB: Record<string, VocabItem[]> = {
     { word: 'curator', explanation: 'Куратор — организатор выставок.', example: 'The curator chose the paintings.' },
     { word: 'masterpiece', explanation: 'Шедевр.', example: 'The painting is a true masterpiece.' },
     { word: 'exhibition', explanation: 'Выставка.', example: 'The exhibition attracted many visitors.' },
-    { word: 'interpretation', explanation: 'Интерпретация — своё понимание.', example: 'Every viewer has their own interpretation.' }
+    { word: 'interpretation', explanation: 'Интерпретация — своё понимание.', example: 'Every viewer has their own interpretation.' },
+    { word: 'canvas', explanation: 'Холст — основа для картины.', example: 'She painted on a large canvas.' },
+    { word: 'renowned', explanation: 'Всемирно известный, прославленный.', example: 'A renowned artist visited the city.' },
+    { word: 'sculpture', explanation: 'Скульптура — объёмное произведение искусства.', example: 'The sculpture stands in the square.' },
+    { word: 'audience', explanation: 'Аудитория — зрители/слушатели.', example: 'The audience applauded loudly.' }
   ],
   Travel: [
     { word: 'itinerary', explanation: 'Маршрут поездки по дням.', example: 'Our itinerary includes three cities.' },
@@ -178,7 +206,11 @@ const FALLBACK_VOCAB: Record<string, VocabItem[]> = {
     { word: 'landmark', explanation: 'Достопримечательность.', example: 'Big Ben is a famous landmark.' },
     { word: 'departure', explanation: 'Отправление, вылет.', example: 'Departure is at 9 AM.' },
     { word: 'souvenir', explanation: 'Сувенир — вещь на память.', example: 'She bought a souvenir for her mother.' },
-    { word: 'jet lag', explanation: 'Джетлаг — усталость после перелёта.', example: 'Jet lag made him sleepy for days.' }
+    { word: 'jet lag', explanation: 'Джетлаг — усталость после перелёта.', example: 'Jet lag made him sleepy for days.' },
+    { word: 'hostel', explanation: 'Хостел — дешёвое общее жильё.', example: 'We stayed in a hostel in Berlin.' },
+    { word: 'scenery', explanation: 'Пейзаж, вид surroundings.', example: 'The mountain scenery was breathtaking.' },
+    { word: 'customs', explanation: 'Таможня; also традиции.', example: 'We passed customs quickly.' },
+    { word: 'backpacker', explanation: 'Бэкпекер — путешественник с рюкзаком.', example: 'Backpackers love this route.' }
   ]
 };
 
@@ -230,7 +262,7 @@ const pickFallback = <T,>(map: Record<string, T[]>, key: string): T[] => map[key
 
 export const generateVocabTopic = async (topic: string): Promise<VocabItem[]> => {
   try {
-    const prompt = `Generate 6 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in Russian and short examples. JSON format.`;
+    const prompt = `Generate 20 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in Russian and short examples. Vary difficulty from B2 to C1. JSON format.`;
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
         model: "gemini-3-flash-preview",

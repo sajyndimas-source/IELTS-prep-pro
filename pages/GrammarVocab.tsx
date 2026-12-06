@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { generateVocabTopic, generateGrammarTopic } from '../services/geminiService';
@@ -12,6 +12,21 @@ const GrammarVocab: React.FC = () => {
   const [dataList, setDataList] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [unknownWords, setUnknownWords] = useState<VocabItem[]>(() => {
+    try { return JSON.parse(localStorage.getItem('unknownVocab') || '[]'); } catch { return []; }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('unknownVocab', JSON.stringify(unknownWords));
+  }, [unknownWords]);
+
+  const markKnown = (item: VocabItem) => {
+    setUnknownWords(prev => prev.filter(w => w.word !== item.word));
+  };
+
+  const markUnknown = (item: VocabItem) => {
+    setUnknownWords(prev => prev.some(w => w.word === item.word) ? prev : [...prev, item]);
+  };
 
   const t = {
     ru: {
@@ -104,7 +119,7 @@ const GrammarVocab: React.FC = () => {
             onClick={() => { setMode('Vocab'); setDataList([]); setActiveTopic(null); }}
             className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${mode === 'Vocab' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'}`}
           >
-            {t.tabs.vocab}
+            {t.tabs.vocab}{unknownWords.length > 0 ? ` (${unknownWords.length})` : ''}
           </button>
           <button 
             onClick={() => { setMode('Grammar'); setDataList([]); setActiveTopic(null); }}
@@ -114,6 +129,31 @@ const GrammarVocab: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {mode === 'Vocab' && unknownWords.length > 0 && (
+        <div className="mb-10">
+          <div className="flex items-center justify-between mb-4 ml-2">
+            <h3 className="text-xs font-black uppercase tracking-widest text-orange-500">🔁 {language === 'ru' ? 'Слова для повторения' : 'Қайталау'} ({unknownWords.length})</h3>
+            <button onClick={() => setUnknownWords([])} className="text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-opacity">
+              {language === 'ru' ? 'Очистить всё' : 'Барлығын тазалау'}
+            </button>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
+            {unknownWords.map(item => (
+              <div key={item.word} className={`shrink-0 w-56 p-4 rounded-2xl border ${theme === 'dark' ? 'bg-[#1e293b] border-orange-500/30' : 'bg-orange-50 border-orange-200'}`}>
+                <p className="font-black text-sm mb-1">{item.word}</p>
+                <p className={`text-[11px] leading-snug mb-3 line-clamp-2 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{item.explanation}</p>
+                <button
+                  onClick={() => markKnown(item)}
+                  className="w-full py-2 rounded-xl bg-green-500 text-white text-[10px] font-black uppercase tracking-widest hover:bg-green-600 transition-colors"
+                >
+                  ✓ {language === 'ru' ? 'Знаю' : 'Білемін'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         <div className="lg:col-span-1">
@@ -161,7 +201,7 @@ const GrammarVocab: React.FC = () => {
                       {hoveredIndex === i && (
                         <motion.div
                           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                          className={`absolute inset-0 z-20 p-5 rounded-[2rem] flex flex-col justify-start text-left overflow-y-auto bg-slate-900 text-white custom-scrollbar-small`}
+                          className={`absolute inset-x-0 top-0 bottom-14 z-20 p-5 rounded-t-[2rem] flex flex-col justify-start text-left overflow-y-auto bg-slate-900 text-white custom-scrollbar-small`}
                         >
                           <div className="mb-3">
                             <p className="text-[8px] font-black text-blue-400 uppercase mb-1 tracking-widest">Объяснение</p>
@@ -174,6 +214,22 @@ const GrammarVocab: React.FC = () => {
                         </motion.div>
                       )}
                     </AnimatePresence>
+                    {mode === 'Vocab' && (
+                      <div className="absolute bottom-2 inset-x-3 z-30 flex gap-2">
+                        <button
+                          onClick={() => markKnown(item)}
+                          className="flex-1 py-1.5 rounded-lg bg-green-500/90 hover:bg-green-500 text-white text-[9px] font-black uppercase tracking-widest transition-colors"
+                        >
+                          ✓ {language === 'ru' ? 'Знаю' : 'Білемін'}
+                        </button>
+                        <button
+                          onClick={() => markUnknown(item)}
+                          className="flex-1 py-1.5 rounded-lg bg-red-500/90 hover:bg-red-500 text-white text-[9px] font-black uppercase tracking-widest transition-colors"
+                        >
+                          ? {language === 'ru' ? 'Не знаю' : 'Білмеймін'}
+                        </button>
+                      </div>
+                    )}
                   </motion.div>
                 ))}
               </div>
