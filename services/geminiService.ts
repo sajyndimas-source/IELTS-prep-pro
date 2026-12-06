@@ -44,11 +44,18 @@ const makeAPICallWithRetry = async (
   
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const result = await apiCall();
+      const result = await Promise.race([
+        apiCall(),
+        sleep(75000).then(() => { throw new Error('Request timeout'); })
+      ]);
       return result;
     } catch (error: any) {
       lastError = error;
-      
+
+      if (error.message === 'Request timeout') {
+        throw error;
+      }
+
       if (error.message?.includes('429') || error.message?.includes('quota') || error.message?.includes('exceeded')) {
         if (attempt === maxRetries) {
           throw new Error('API quota exceeded. Please try again later or check your billing settings.');
@@ -96,7 +103,7 @@ export const generateDiagnosticTest = async (): Promise<any> => {
   JSON format. All questions in English. Options A, B, C.`;
   
   const response = await ai.models.generateContent({
-    model: "gemini-3.5-flash",
+    model: "gemini-3.8-flash",
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -265,7 +272,7 @@ export const generateVocabTopic = async (topic: string): Promise<VocabItem[]> =>
     const prompt = `Generate 20 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in Russian and short examples. Vary difficulty from B2 to C1. JSON format.`;
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: "gemini-3.8-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -298,7 +305,7 @@ export const generateGrammarTopic = async (topic: string): Promise<any[]> => {
     const prompt = `Explain IELTS Grammar topic: "${topic}". Provide 3 key rules with examples. JSON format.`;
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: "gemini-3.8-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -343,7 +350,7 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
     try {
       const response = await makeAPICallWithRetry(
         () => ai.models.generateContent({
-          model: "gemini-3.5-flash",
+          model: "gemini-3.8-flash",
           contents: prompt,
           config: {
             responseMimeType: "application/json",
@@ -408,7 +415,7 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
   try {
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: "gemini-3.8-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -452,7 +459,7 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
   try {
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: "gemini-3.8-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -489,7 +496,7 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
     try {
       const response = await makeAPICallWithRetry(
         () => ai.models.generateContent({
-          model: "gemini-3.5-flash",
+          model: "gemini-3.8-flash",
           contents: prompt,
           config: {
             responseMimeType: "application/json",
@@ -571,7 +578,7 @@ Questions: EXACTLY 14 questions in this distribution:
 
 Order the questions randomly mixed (not grouped by type). 'question' field holds the question text / statement / gapped sentence. Plain JSON, no explanations.`;
   const response = await ai.models.generateContent({
-    model: "gemini-3.5-flash",
+    model: "gemini-3.8-flash",
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -640,7 +647,7 @@ export const generateReadingTask = async (section: number): Promise<ReadingTask>
   'question' field holds the question text / statement / gapped sentence. Questions must be answerable ONLY from the passage. Plain JSON, no explanations.`;
 
   const response = await ai.models.generateContent({
-    model: "gemini-3.5-flash",
+    model: "gemini-3.8-flash",
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -745,7 +752,7 @@ export const generateSpeakingCard = async (): Promise<SpeakingCard> => {
     
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: "gemini-3.8-flash",
         contents: [{ parts: [{ text: prompt }] }],
       }),
       'speaking-card'
@@ -815,7 +822,7 @@ const getFallbackSpeakingCard = (): SpeakingCard => {
 
 export const askIELTSBuddy = async (message: string): Promise<string> => {
   const response = await ai.models.generateContent({
-    model: 'gemini-3.5-flash',
+    model: 'gemini-3.8-flash',
     contents: message,
     config: { systemInstruction: 'You are IELTS Buddy. Speak Russian/Kazakh.' },
   });
@@ -824,7 +831,7 @@ export const askIELTSBuddy = async (message: string): Promise<string> => {
 
 export const getReadingAnalysis = async (score: number, total: number, passage: string, errors: any[]): Promise<string> => {
   const response = await ai.models.generateContent({
-    model: 'gemini-3.5-flash',
+    model: 'gemini-3.8-flash',
     contents: `Analyze reading score ${score}/${total}. Explain errors in Russian.`,
   });
   return response.text;
