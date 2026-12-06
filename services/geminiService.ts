@@ -440,6 +440,8 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
   "${essay}"
   
   Special requirement: Detect memorized phrases and templates. If the student uses too many "IELTS phrases" that sound robotic, explain that this will lower the score for Lexical Resource.
+
+  CRITICAL: In the corrections array, list AT LEAST 6 concrete mistakes the student actually made in THIS essay (grammar, vocabulary, spelling, punctuation, word order, unnatural phrasing). For each: 'original' = exact wrong fragment copied from the essay, 'suggested' = corrected version, 'explanation' = short Russian explanation of the rule. Do not invent generic examples — only real errors from the text.
   
   Return a strictly formatted JSON. Detailed feedback in Russian.`;
 
@@ -471,7 +473,7 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
                 }
               }
             },
-            required: ["bandScore", "overallComments", "taskResponse", "coherenceAndCohesion", "lexicalResource", "grammaticalRangeAndAccuracy"]
+            required: ["bandScore", "overallComments", "taskResponse", "coherenceAndCohesion", "lexicalResource", "grammaticalRangeAndAccuracy", "corrections"]
           }
         }
       }),
@@ -508,7 +510,7 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
                   }
                 }
               },
-              required: ["bandScore", "overallComments", "taskResponse", "coherenceAndCohesion", "lexicalResource", "grammaticalRangeAndAccuracy"]
+              required: ["bandScore", "overallComments", "taskResponse", "coherenceAndCohesion", "lexicalResource", "grammaticalRangeAndAccuracy", "corrections"]
             }
           }
         }),

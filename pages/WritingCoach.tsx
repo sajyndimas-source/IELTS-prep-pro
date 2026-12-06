@@ -7,7 +7,7 @@ import { useApp } from '../context/AppContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const WritingCoach: React.FC = () => {
-  const { theme } = useApp();
+  const { theme, language } = useApp();
   const [essay, setEssay] = useState('');
   const [task, setTask] = useState('Task 2');
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
@@ -198,6 +198,41 @@ const WritingCoach: React.FC = () => {
                   <CriteriaCard label="Vocabulary" text={feedback.lexicalResource} theme={theme} />
                   <CriteriaCard label="Grammar" text={feedback.grammaticalRangeAndAccuracy} theme={theme} />
                 </div>
+
+                {feedback.corrections && feedback.corrections.length > 0 && (
+                  <div className={`rounded-2xl md:rounded-3xl border p-5 md:p-8 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+                    <h4 className="font-black text-sm md:text-base mb-5 flex items-center gap-2">
+                      <span>✏️</span> {language === 'ru' ? 'Ваши ошибки и исправления' : 'Сіздің қателеріңіз бен түзетулер'} ({feedback.corrections.length})
+                    </h4>
+                    <div className="space-y-4">
+                      {feedback.corrections.map((c, i) => (
+                        <div key={i} className={`p-4 rounded-xl border ${theme === 'dark' ? 'bg-slate-900/60 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-2">
+                            <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest ${theme === 'dark' ? 'bg-red-500/20 text-red-400' : 'bg-red-100 text-red-600'}`}>
+                              {language === 'ru' ? 'Было' : 'Болғаны'}
+                            </span>
+                            <p className={`text-sm font-bold line-through decoration-red-400/70 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+                              {c.original}
+                            </p>
+                          </div>
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-2">
+                            <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest ${theme === 'dark' ? 'bg-green-500/20 text-green-400' : 'bg-green-100 text-green-700'}`}>
+                              {language === 'ru' ? 'Стало' : 'Болды'}
+                            </span>
+                            <p className="text-sm font-bold text-green-500">
+                              {c.suggested}
+                            </p>
+                          </div>
+                          {c.explanation && (
+                            <p className={`text-xs leading-relaxed ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+                              💡 {c.explanation}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
