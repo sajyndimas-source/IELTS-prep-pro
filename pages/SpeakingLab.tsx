@@ -114,17 +114,17 @@ const SpeakingLab: React.FC = () => {
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <Link to="/practice-hub" className="text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-2 mb-4 text-xs">
-              <span>←</span> {language === 'ru' ? 'Назад в хаб' : 'Хабқа оралу'}
+              <span>←</span> {language !== 'kk' ? 'Назад в хаб' : 'Хабқа оралу'}
             </Link>
             <h2 className={`text-4xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>Speaking Lab</h2>
           </div>
           <div className="flex items-center gap-3">
             <button onClick={handleGenerateCard} disabled={isGeneratingCard} className={`px-6 py-4 rounded-xl font-black text-sm border transition-all ${theme === 'dark' ? 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-white border-slate-200'}`}>
-              {isGeneratingCard ? '...' : (language === 'ru' ? 'Новая карточка 🃏' : 'Жаңа карточка 🃏')}
+              {isGeneratingCard ? '...' : (language !== 'kk' ? 'Новая карточка 🃏' : 'Жаңа карточка 🃏')}
             </button>
             {!isSessionActive ? (
               <button onClick={startSession} className="bg-[#0096d1] text-white px-8 py-4 rounded-xl font-bold hover:bg-blue-600 transition-all">
-                {language === 'ru' ? 'Начать интервью 🎙️' : 'Интервью бастау 🎙️'}
+                {language !== 'kk' ? 'Начать интервью 🎙️' : 'Интервью бастау 🎙️'}
               </button>
             ) : (
               <button onClick={handleStopSession} className="bg-red-500 text-white px-8 py-4 rounded-xl font-bold">🛑</button>

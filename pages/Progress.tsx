@@ -62,7 +62,7 @@ const barData = [
 const Progress: React.FC = () => {
   const { theme, language } = useApp();
   const mockData = generateMockData();
-  const dateFormatter = new Intl.DateTimeFormat(language === 'kk' ? 'kk-KZ' : 'ru-RU', {
+  const dateFormatter = new Intl.DateTimeFormat(({ ru: 'ru-RU', kk: 'kk-KZ', en: 'en-US', de: 'de-DE' } as const)[language], {
     day: 'numeric',
     month: 'short',
   });

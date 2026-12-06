@@ -6,19 +6,19 @@ import { generateVocabTopic, generateGrammarTopic } from '../services/geminiServ
 import { VocabItem } from '../types';
 
 const GrammarVocab: React.FC = () => {
-  const { theme, language } = useApp();
+  const { theme, language, userKey } = useApp();
   const [mode, setMode] = useState<'Vocab' | 'Grammar'>('Vocab');
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [dataList, setDataList] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [unknownWords, setUnknownWords] = useState<VocabItem[]>(() => {
-    try { return JSON.parse(localStorage.getItem('unknownVocab') || '[]'); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem(`unknownVocab_${userKey}`) || localStorage.getItem('unknownVocab') || '[]'); } catch { return []; }
   });
 
   useEffect(() => {
-    localStorage.setItem('unknownVocab', JSON.stringify(unknownWords));
-  }, [unknownWords]);
+    localStorage.setItem(`unknownVocab_${userKey}`, JSON.stringify(unknownWords));
+  }, [unknownWords, userKey]);
 
   const markKnown = (item: VocabItem) => {
     setUnknownWords(prev => prev.filter(w => w.word !== item.word));
@@ -56,7 +56,13 @@ const GrammarVocab: React.FC = () => {
         { title: "Articles", key: "Articles", icon: "📝" },
         { title: "Prepositions", key: "Prepositions", icon: "📍" },
         { title: "Complex Sentences", key: "Complex Structures", icon: "🏗️" }
-      ]
+      ],
+      review: "Слова для повторения",
+      clearAll: "Очистить всё",
+      know: "Знаю",
+      dontKnow: "Не знаю",
+      explanation: "Объяснение",
+      example: "Пример"
     },
     kk: {
       title: "Грамматика және Сөздік 📘",
@@ -85,7 +91,83 @@ const GrammarVocab: React.FC = () => {
         { title: "Артикльдер", key: "Articles", icon: "📝" },
         { title: "Предлогтар", key: "Prepositions", icon: "📍" },
         { title: "Күрделі құрылымдар", key: "Complex Structures", icon: "🏗️" }
-      ]
+      ],
+      review: "Қайталау словамдары",
+      clearAll: "Барлығын тазалау",
+      know: "Білемін",
+      dontKnow: "Білмеймін",
+      explanation: "Түсіндірме",
+      example: "Мысал"
+    },
+    en: {
+      title: "Grammar & Vocab 📘",
+      subtitle: "Learn advanced words and rules with AI explanations",
+      selectTopic: "Select a topic",
+      loading: "AI is picking the best materials...",
+      instruction: "Hover over a card to see details.",
+      empty: "Select a topic on the left to start learning",
+      tabs: { vocab: "Vocabulary", grammar: "Grammar" },
+      vocabTopics: [
+        { title: "Education", key: "Education", icon: "🎓" },
+        { title: "Technology", key: "Technology", icon: "💻" },
+        { title: "Environment", key: "Environment", icon: "🌿" },
+        { title: "Society", key: "Society", icon: "👥" },
+        { title: "Health", key: "Health", icon: "🏥" },
+        { title: "Business", key: "Business", icon: "💼" },
+        { title: "Art", key: "Art", icon: "🎨" },
+        { title: "Travel", key: "Travel", icon: "✈️" }
+      ],
+      grammarTopics: [
+        { title: "Tenses", key: "Tenses", icon: "⏳" },
+        { title: "Passive Voice", key: "Passive Voice", icon: "🔄" },
+        { title: "Conditionals", key: "Conditionals", icon: "❓" },
+        { title: "Relative Clauses", key: "Relative Clauses", icon: "🔗" },
+        { title: "Modals", key: "Modal Verbs", icon: "💡" },
+        { title: "Articles", key: "Articles", icon: "📝" },
+        { title: "Prepositions", key: "Prepositions", icon: "📍" },
+        { title: "Complex Sentences", key: "Complex Structures", icon: "🏗️" }
+      ],
+      review: "Words to review",
+      clearAll: "Clear all",
+      know: "I know it",
+      dontKnow: "I don't know",
+      explanation: "Explanation",
+      example: "Example"
+    },
+    de: {
+      title: "Grammatik & Wortschatz 📘",
+      subtitle: "Lerne fortgeschrittene Wörter und Regeln mit KI-Erklärungen",
+      selectTopic: "Thema auswählen",
+      loading: "KI wählt die besten Materialien...",
+      instruction: "Fahre mit der Maus über eine Karte, um Details zu sehen.",
+      empty: "Wähle links ein Thema, um zu beginnen",
+      tabs: { vocab: "Wortschatz", grammar: "Grammatik" },
+      vocabTopics: [
+        { title: "Bildung", key: "Education", icon: "🎓" },
+        { title: "Technologie", key: "Technology", icon: "💻" },
+        { title: "Umwelt", key: "Environment", icon: "🌿" },
+        { title: "Gesellschaft", key: "Society", icon: "👥" },
+        { title: "Gesundheit", key: "Health", icon: "🏥" },
+        { title: "Business", key: "Business", icon: "💼" },
+        { title: "Kunst", key: "Art", icon: "🎨" },
+        { title: "Reisen", key: "Travel", icon: "✈️" }
+      ],
+      grammarTopics: [
+        { title: "Zeiten (Tenses)", key: "Tenses", icon: "⏳" },
+        { title: "Passiv", key: "Passive Voice", icon: "🔄" },
+        { title: "Konditionalsätze", key: "Conditionals", icon: "❓" },
+        { title: "Relativsätze", key: "Relative Clauses", icon: "🔗" },
+        { title: "Modalverben", key: "Modal Verbs", icon: "💡" },
+        { title: "Artikel", key: "Articles", icon: "📝" },
+        { title: "Präpositionen", key: "Prepositions", icon: "📍" },
+        { title: "Komplexe Strukturen", key: "Complex Structures", icon: "🏗️" }
+      ],
+      review: "Wörter zum Wiederholen",
+      clearAll: "Alle löschen",
+      know: "Kennt",
+      dontKnow: "Kennt nicht",
+      explanation: "Erklärung",
+      example: "Beispiel"
     }
   }[language];
 
@@ -133,9 +215,9 @@ const GrammarVocab: React.FC = () => {
       {mode === 'Vocab' && unknownWords.length > 0 && (
         <div className="mb-10">
           <div className="flex items-center justify-between mb-4 ml-2">
-            <h3 className="text-xs font-black uppercase tracking-widest text-orange-500">🔁 {language === 'ru' ? 'Слова для повторения' : 'Қайталау'} ({unknownWords.length})</h3>
+            <h3 className="text-xs font-black uppercase tracking-widest text-orange-500">🔁 {t.review} ({unknownWords.length})</h3>
             <button onClick={() => setUnknownWords([])} className="text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-opacity">
-              {language === 'ru' ? 'Очистить всё' : 'Барлығын тазалау'}
+              {t.clearAll}
             </button>
           </div>
           <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
@@ -147,7 +229,7 @@ const GrammarVocab: React.FC = () => {
                   onClick={() => markKnown(item)}
                   className="w-full py-2 rounded-xl bg-green-500 text-white text-[10px] font-black uppercase tracking-widest hover:bg-green-600 transition-colors"
                 >
-                  ✓ {language === 'ru' ? 'Знаю' : 'Білемін'}
+                  ✓ {t.know}
                 </button>
               </div>
             ))}
@@ -204,11 +286,11 @@ const GrammarVocab: React.FC = () => {
                           className={`absolute inset-x-0 top-0 bottom-14 z-20 p-5 rounded-t-[2rem] flex flex-col justify-start text-left overflow-y-auto bg-slate-900 text-white custom-scrollbar-small`}
                         >
                           <div className="mb-3">
-                            <p className="text-[8px] font-black text-blue-400 uppercase mb-1 tracking-widest">Объяснение</p>
+                            <p className="text-[8px] font-black text-blue-400 uppercase mb-1 tracking-widest">{t.explanation}</p>
                             <p className="text-[11px] leading-tight opacity-90">{item.explanation}</p>
                           </div>
                           <div>
-                            <p className="text-[8px] font-black text-blue-400 uppercase mb-1 tracking-widest">Пример</p>
+                            <p className="text-[8px] font-black text-blue-400 uppercase mb-1 tracking-widest">{t.example}</p>
                             <p className="text-[11px] italic leading-tight opacity-80">"{item.example}"</p>
                           </div>
                         </motion.div>
@@ -220,13 +302,13 @@ const GrammarVocab: React.FC = () => {
                           onClick={() => markKnown(item)}
                           className="flex-1 py-1.5 rounded-lg bg-green-500/90 hover:bg-green-500 text-white text-[9px] font-black uppercase tracking-widest transition-colors"
                         >
-                          ✓ {language === 'ru' ? 'Знаю' : 'Білемін'}
+                          ✓ {t.know}
                         </button>
                         <button
                           onClick={() => markUnknown(item)}
                           className="flex-1 py-1.5 rounded-lg bg-red-500/90 hover:bg-red-500 text-white text-[9px] font-black uppercase tracking-widest transition-colors"
                         >
-                          ? {language === 'ru' ? 'Не знаю' : 'Білмеймін'}
+                          ? {t.dontKnow}
                         </button>
                       </div>
                     )}

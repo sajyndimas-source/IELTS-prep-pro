@@ -37,6 +37,36 @@ const PracticeHub: React.FC = () => {
         { title: "Reading", desc: "Күрделілігі әртүрлі мәтіндер және AI-талдау", icon: "📖", color: "bg-green-600", link: "/practice/reading", badge: "Active" },
         { title: "Грамматика және Сөздік", desc: "Интерактивті нұсқаулары бар тақырыптық сөздік қор", icon: "📖", color: "bg-indigo-600", link: "/grammar-vocab", badge: "Essential" },
       ]
+    },
+    en: {
+      badge: "ALL-SKILLS TRAINER",
+      title: "Choose a practice module",
+      subtitle: "Every module is designed around the current IELTS 2026 exam requirements.",
+      start: "Start",
+      bonusTitle: "🦌 Bonus rewards",
+      bonusText: "All users get unlimited access to Writing Coach until the end of January!",
+      sections: [
+        { title: "Speaking Lab", desc: "Live practice with an AI examiner in real time (Part 1-3)", icon: "🎙️", color: "bg-orange-600", link: "/speaking", badge: "Live API" },
+        { title: "Writing Coach", desc: "Essay checking with detailed error analysis and Band Score", icon: "🖋️", color: "bg-purple-600", link: "/writing", badge: "Task 1 & 2" },
+        { title: "Listening", desc: "AI TTS audio tasks with answer checking", icon: "🎧", color: "bg-blue-600", link: "/practice/listening", badge: "AI Audio" },
+        { title: "Reading", desc: "Texts of varying difficulty with adaptive questions and AI analysis", icon: "📖", color: "bg-green-600", link: "/practice/reading", badge: "Active" },
+        { title: "Grammar & Vocab", desc: "Thematic vocabulary with interactive hints", icon: "📖", color: "bg-indigo-600", link: "/grammar-vocab", badge: "Essential" },
+      ]
+    },
+    de: {
+      badge: "TRAINER FÜR ALLE FERTIGKEITEN",
+      title: "Wähle ein Übungsmodul",
+      subtitle: "Jedes Modul ist auf die aktuellen Anforderungen der IELTS-Prüfung 2026 ausgelegt.",
+      start: "Starten",
+      bonusTitle: "🦌 Bonus-Belohnungen",
+      bonusText: "Alle Nutzer erhalten bis Ende Januar unbegrenzten Zugang zum Writing Coach!",
+      sections: [
+        { title: "Speaking Lab", desc: "Live-Training mit einem KI-Prüfer in Echtzeit (Part 1-3)", icon: "🎙️", color: "bg-orange-600", link: "/speaking", badge: "Live API" },
+        { title: "Writing Coach", desc: "Essay-Korrektur mit detaillierter Fehleranalyse und Band Score", icon: "🖋️", color: "bg-purple-600", link: "/writing", badge: "Task 1 & 2" },
+        { title: "Listening", desc: "Audio-Aufgaben per KI-TTS mit Antwortprüfung", icon: "🎧", color: "bg-blue-600", link: "/practice/listening", badge: "AI Audio" },
+        { title: "Reading", desc: "Texte unterschiedlicher Schwierigkeit mit adaptiven Fragen und KI-Analyse", icon: "📖", color: "bg-green-600", link: "/practice/reading", badge: "Active" },
+        { title: "Grammatik & Wortschatz", desc: "Thematischer Wortschatz mit interaktiven Hinweisen", icon: "📖", color: "bg-indigo-600", link: "/grammar-vocab", badge: "Essential" },
+      ]
     }
   }[language];
 

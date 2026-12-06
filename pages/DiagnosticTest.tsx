@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext';
 import { generateDiagnosticTest } from '../services/geminiService';
 
 const DiagnosticTest: React.FC = () => {
-  const { theme, language } = useApp();
+  const { theme, language, userKey } = useApp();
   const [loading, setLoading] = useState(false);
   const [testData, setTestData] = useState<any>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -41,7 +41,7 @@ const DiagnosticTest: React.FC = () => {
     const band = score <= 2 ? 4.5 : score <= 4 ? 5.5 : score <= 6 ? 6.5 : score <= 8 ? 7.5 : 8.5;
     const finalResult = { score, total: testData.questions.length, band };
     
-    localStorage.setItem('diagnosticResult', JSON.stringify(finalResult));
+    localStorage.setItem(`diagnosticResult_${userKey}`, JSON.stringify(finalResult));
     
     setResult(finalResult);
   };

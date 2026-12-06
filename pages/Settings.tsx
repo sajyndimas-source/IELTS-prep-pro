@@ -149,20 +149,23 @@ const Settings: React.FC = () => {
               </div>
 
               <div>
-                <h3 className="text-xl font-bold mb-6">Тіл / Язык</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    onClick={() => setLanguage('ru')}
-                    className={`px-4 py-4 rounded-2xl font-black transition-all border ${language === 'ru' ? 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-900/20' : theme === 'dark' ? 'bg-slate-900/40 text-slate-200 border-slate-700 hover:bg-slate-900/70' : 'bg-slate-50 text-slate-900 border-slate-200 hover:bg-slate-100'}`}
-                  >
-                    RU
-                  </button>
-                  <button
-                    onClick={() => setLanguage('kk')}
-                    className={`px-4 py-4 rounded-2xl font-black transition-all border ${language === 'kk' ? 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-900/20' : theme === 'dark' ? 'bg-slate-900/40 text-slate-200 border-slate-700 hover:bg-slate-900/70' : 'bg-slate-50 text-slate-900 border-slate-200 hover:bg-slate-100'}`}
-                  >
-                    KK
-                  </button>
+                <h3 className="text-xl font-bold mb-6">{language === 'ru' ? 'Тіл / Язык' : language === 'kk' ? 'Тіл / Язык' : language === 'en' ? 'Language' : 'Sprache'}</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {([
+                    { code: 'ru' as const, label: 'Русский', flag: '🇷🇺' },
+                    { code: 'en' as const, label: 'English', flag: '🇬🇧' },
+                    { code: 'de' as const, label: 'Deutsch', flag: '🇩🇪' },
+                    { code: 'kk' as const, label: 'Қазақша', flag: '🇰🇿' },
+                  ]).map((l) => (
+                    <button
+                      key={l.code}
+                      onClick={() => setLanguage(l.code)}
+                      className={`px-4 py-4 rounded-2xl font-black transition-all border flex flex-col items-center gap-1 ${language === l.code ? 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-900/20' : theme === 'dark' ? 'bg-slate-900/40 text-slate-200 border-slate-700 hover:bg-slate-900/70' : 'bg-slate-50 text-slate-900 border-slate-200 hover:bg-slate-100'}`}
+                    >
+                      <span className="text-2xl">{l.flag}</span>
+                      {l.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>

@@ -41,7 +41,7 @@ const Account: React.FC = () => {
   const mockData = useMemo(() => generateMockData(), []);
   const dateFormatter = useMemo(
     () =>
-      new Intl.DateTimeFormat(language === 'kk' ? 'kk-KZ' : 'ru-RU', {
+      new Intl.DateTimeFormat(({ ru: 'ru-RU', kk: 'kk-KZ', en: 'en-US', de: 'de-DE' } as const)[language], {
         day: 'numeric',
         month: 'short',
       }),

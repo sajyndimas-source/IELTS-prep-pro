@@ -26,11 +26,13 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
+  const L = (ru: string, kk: string, en: string, de: string) => ({ ru, kk, en, de })[language];
+
   const mainLinks = [
-    { name: language === 'ru' ? 'Главная' : 'Басты бет', path: '/', icon: '🏠' },
-    { name: language === 'ru' ? 'Подготовка' : 'Дайындық', path: '/practice-hub', icon: '🎯' },
-    { name: language === 'ru' ? 'Диагностика' : 'Диагностика', path: '/diagnostic', icon: '🧪' },
-    { name: language === 'ru' ? 'Прогресс' : 'Прогресс', path: '/progress', icon: '📈' },
+    { name: L('Главная', 'Басты бет', 'Home', 'Startseite'), path: '/', icon: '🏠' },
+    { name: L('Подготовка', 'Дайындық', 'Prep', 'Vorbereitung'), path: '/practice-hub', icon: '🎯' },
+    { name: L('Диагностика', 'Диагностика', 'Diagnostic', 'Diagnose'), path: '/diagnostic', icon: '🧪' },
+    { name: L('Прогресс', 'Прогресс', 'Progress', 'Fortschritt'), path: '/progress', icon: '📈' },
   ];
 
   const practiceLinks = [
@@ -38,7 +40,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     { name: 'Writing Coach', path: '/writing', icon: '🖋️' },
     { name: 'Reading', path: '/practice/reading', icon: '📖' },
     { name: 'Listening', path: '/practice/listening', icon: '🎧' },
-    { name: language === 'ru' ? 'Грамматика' : 'Грамматика', path: '/grammar-vocab', icon: '📘' },
+    { name: L('Грамматика', 'Грамматика', 'Grammar', 'Grammatik'), path: '/grammar-vocab', icon: '📘' },
   ];
 
   return (
@@ -88,7 +90,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                   ? 'bg-slate-800/50 border-slate-700 hover:border-blue-500/50 text-yellow-400' 
                   : 'bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 hover:border-blue-400 shadow-md text-blue-600'
               }`}
-              title={theme === 'dark' ? 'Светлая тема' : 'Темная тема'}
+              title={L('Светлая тема', 'Ашық тақырып', 'Light theme', 'Helles Design') + ' / ' + L('Темная тема', 'Қараңғы тақырып', 'Dark theme', 'Dunkles Design')}
             >
               {theme === 'dark' ? '☀️' : '🌙'}
             </button>
@@ -125,21 +127,21 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                           onClick={closeUserMenu}
                           className={`w-full text-left p-3 rounded-xl hover:bg-slate-500/10 transition-colors font-bold text-sm flex items-center gap-2 ${theme === 'dark' ? 'text-slate-200' : 'text-slate-800'}`}
                         >
-                          <span>👤</span> {language === 'ru' ? 'Личный кабинет' : 'Жеке кабинет'}
+                          <span>👤</span> {L('Личный кабинет', 'Жеке кабинет', 'Account', 'Konto')}
                         </Link>
                         <Link
                           to="/settings"
                           onClick={closeUserMenu}
                           className={`w-full text-left p-3 rounded-xl hover:bg-slate-500/10 transition-colors font-bold text-sm flex items-center gap-2 ${theme === 'dark' ? 'text-slate-200' : 'text-slate-800'}`}
                         >
-                          <span>⚙️</span> {language === 'ru' ? 'Настройки' : 'Баптаулар'}
+                          <span>⚙️</span> {L('Настройки', 'Баптаулар', 'Settings', 'Einstellungen')}
                         </Link>
                         <div className="my-2 h-px bg-slate-500/10" />
                         <button 
                           onClick={handleLogout}
                           className="w-full text-left p-3 rounded-xl text-red-500 hover:bg-red-500/10 transition-colors font-bold text-sm flex items-center gap-2"
                         >
-                          <span>🚪</span> {language === 'ru' ? 'Выйти' : 'Шығу'}
+                          <span>🚪</span> {L('Выйти', 'Шығу', 'Log out', 'Abmelden')}
                         </button>
                       </motion.div>
                     </>
@@ -147,7 +149,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 </AnimatePresence>
               </div>
             ) : (
-              <Link to="/auth" className="bg-blue-600 text-white px-4 md:px-6 py-2 rounded-xl text-xs md:text-sm font-bold shadow-lg shadow-blue-900/20 whitespace-nowrap">Войти</Link>
+              <Link to="/auth" className="bg-blue-600 text-white px-4 md:px-6 py-2 rounded-xl text-xs md:text-sm font-bold shadow-lg shadow-blue-900/20 whitespace-nowrap">{L('Войти', 'Кіру', 'Log in', 'Anmelden')}</Link>
             )}
           </div>
         </div>
@@ -181,7 +183,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 
                 <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-8">
                   <section>
-                    <p className="px-4 text-[10px] font-black uppercase tracking-[0.2em] opacity-40 mb-3">{language === 'ru' ? 'МЕНЮ' : 'МӘЗІР'}</p>
+                    <p className="px-4 text-[10px] font-black uppercase tracking-[0.2em] opacity-40 mb-3">{L('МЕНЮ', 'МӘЗІР', 'MENU', 'MENÜ')}</p>
                     <div className="space-y-1">
                       {mainLinks.map((link) => (
                         <Link 
@@ -204,7 +206,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                   </section>
 
                   <section>
-                    <p className="px-4 text-[10px] font-black uppercase tracking-[0.2em] opacity-40 mb-3">{language === 'ru' ? 'ПРАКТИКА' : 'ТӘЖІРИБЕ'}</p>
+                    <p className="px-4 text-[10px] font-black uppercase tracking-[0.2em] opacity-40 mb-3">{L('ПРАКТИКА', 'ТӘЖІРИБЕ', 'PRACTICE', 'ÜBUNGEN')}</p>
                     <div className="space-y-1">
                       {practiceLinks.map((link) => (
                         <Link 
@@ -239,7 +241,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                              )}
                            </div>
                            <div className="min-w-0">
-                              <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Профиль</p>
+                              <p className="text-[10px] font-black uppercase tracking-widest opacity-40">{L('Профиль', 'Профиль', 'Profile', 'Profil')}</p>
                               <p className={`font-bold truncate ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{user.username}</p>
                            </div>
                         </div>
@@ -249,25 +251,25 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                             onClick={() => setMobileMenuOpen(false)}
                             className={`p-4 rounded-xl font-black text-center border-2 transition-all uppercase tracking-widest text-[10px] ${theme === 'dark' ? 'border-slate-700/60 text-slate-200 hover:bg-slate-800' : 'border-slate-200 text-slate-800 hover:bg-slate-100'}`}
                           >
-                            {language === 'ru' ? 'Кабинет' : 'Кабинет'}
+                            {L('Кабинет', 'Кабинет', 'Account', 'Konto')}
                           </Link>
                           <Link
                             to="/settings"
                             onClick={() => setMobileMenuOpen(false)}
                             className={`p-4 rounded-xl font-black text-center border-2 transition-all uppercase tracking-widest text-[10px] ${theme === 'dark' ? 'border-slate-700/60 text-slate-200 hover:bg-slate-800' : 'border-slate-200 text-slate-800 hover:bg-slate-100'}`}
                           >
-                            {language === 'ru' ? 'Настройки' : 'Баптаулар'}
+                            {L('Настройки', 'Баптаулар', 'Settings', 'Einstellungen')}
                           </Link>
                         </div>
                         <button 
                           onClick={handleLogout} 
                           className="w-full p-4 rounded-xl text-red-500 font-black text-center border-2 border-red-500/10 hover:bg-red-500 hover:text-white transition-all uppercase tracking-widest text-xs"
                         >
-                          {language === 'ru' ? 'Выйти' : 'Шығу'}
+                          {L('Выйти', 'Шығу', 'Log out', 'Abmelden')}
                         </button>
                      </div>
                    ) : (
-                     <Link to="/auth" onClick={() => setMobileMenuOpen(false)} className="w-full p-4 rounded-xl bg-blue-600 text-white font-black text-center block shadow-lg">Войти</Link>
+                     <Link to="/auth" onClick={() => setMobileMenuOpen(false)} className="w-full p-4 rounded-xl bg-blue-600 text-white font-black text-center block shadow-lg">{L('Войти', 'Кіру', 'Log in', 'Anmelden')}</Link>
                    )}
                 </div>
               </motion.div>
@@ -287,7 +289,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       
       <footer className={`py-10 md:py-16 border-t ${theme === 'dark' ? 'border-slate-800' : 'border-slate-200'}`}>
         <div className="max-w-7xl mx-auto px-6 text-center">
-          <p className="opacity-40 text-[10px] md:text-sm font-medium leading-relaxed uppercase tracking-widest">🎄 Band 9.0 — Твоя цель на 2026 год! © IELTS AI Prep.</p>
+          <p className="opacity-40 text-[10px] md:text-sm font-medium leading-relaxed uppercase tracking-widest">🎄 {L('Band 9.0 — Твоя цель на 2026 год! © IELTS AI Prep.', 'Band 9.0 — 2026 жылғы мақсат!', 'Band 9.0 — Your goal for 2026! © IELTS AI Prep.', 'Band 9.0 — Dein Ziel für 2026! © IELTS AI Prep.')}</p>
         </div>
       </footer>
     </div>

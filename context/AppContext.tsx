@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 type Theme = 'light' | 'dark';
-type Language = 'ru' | 'kk';
+type Language = 'ru' | 'kk' | 'en' | 'de';
 
 interface User {
   username: string;
@@ -28,6 +28,7 @@ interface AppContextType {
   changePassword: (currentPassword: string, newPassword: string) => boolean;
   effectsEnabled: boolean;
   setEffectsEnabled: (enabled: boolean) => void;
+  userKey: string;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -111,11 +112,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
+  const userKey = (user?.email || user?.username || 'guest').toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
+
   return (
     <AppContext.Provider value={{ 
       theme, setTheme, language, setLanguage, user, login, logout, 
       updateUsername, updateAvatar, updateEmail, updateBio, updateGender, changePassword,
-      effectsEnabled, setEffectsEnabled
+      effectsEnabled, setEffectsEnabled, userKey
     }}>
       {children}
     </AppContext.Provider>

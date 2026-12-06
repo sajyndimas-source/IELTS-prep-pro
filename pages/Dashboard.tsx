@@ -5,11 +5,11 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
 const Dashboard: React.FC = () => {
-  const { theme, language } = useApp();
+  const { theme, language, userKey } = useApp();
   const [stats, setStats] = useState({ band: '—', completed: 0 });
 
   useEffect(() => {
-    const savedResult = localStorage.getItem('diagnosticResult');
+    const savedResult = localStorage.getItem(`diagnosticResult_${userKey}`) || localStorage.getItem('diagnosticResult');
     if (savedResult) {
       try {
         const parsed = JSON.parse(savedResult);
@@ -22,7 +22,7 @@ const Dashboard: React.FC = () => {
     } else {
       setStats({ band: '—', completed: 0 });
     }
-  }, []);
+  }, [userKey]);
 
   const t = {
     ru: {
@@ -44,7 +44,55 @@ const Dashboard: React.FC = () => {
       gv: "Grammar & Vocab",
       gvD: "Точность речи и словарный запас",
       sl: "Speaking Lab",
-      slD: "Тренировка с AI-экзаменатором"
+      slD: "Тренировка с AI-экзаменатором",
+      currentStatus: "Текущий статус",
+      tests: "Тестов"
+    },
+    en: {
+      newYear: "🎄 Plan for Band 8.0",
+      hero: "IELTS prep with ",
+      heroAi: "AI intelligence",
+      sub: "Check your level and improve your Writing and Speaking skills with a personal AI examiner.",
+      start: "Start preparing",
+      diagnostic: "Diagnostic",
+      progress: "Your progress",
+      predictor: "Band Predictor",
+      dailyTask: "Task of the day",
+      dailyTaskDesc: "Write 1 paragraph about technology (Writing Task 2)",
+      predictorDesc: "70% chance of getting Band 7.0 in 6 weeks",
+      sections: "Practice sections",
+      allSections: "All sections",
+      ph: "Practice Hub",
+      phD: "Listening, Reading, Writing, Speaking",
+      gv: "Grammar & Vocab",
+      gvD: "Speaking accuracy and vocabulary",
+      sl: "Speaking Lab",
+      slD: "Training with an AI examiner",
+      currentStatus: "Current status",
+      tests: "Tests"
+    },
+    de: {
+      newYear: "🎄 Plan für Band 8.0",
+      hero: "IELTS-Vorbereitung mit ",
+      heroAi: "KI-Intelligenz",
+      sub: "Überprüfe dein Niveau und verbessere deine Writing- und Speaking-Fähigkeiten mit einem persönlichen KI-Prüfer.",
+      start: "Vorbereitung starten",
+      diagnostic: "Diagnose",
+      progress: "Dein Fortschritt",
+      predictor: "Band Predictor",
+      dailyTask: "Aufgabe des Tages",
+      dailyTaskDesc: "Schreibe 1 Absatz über Technologie (Writing Task 2)",
+      predictorDesc: "70% Chance auf Band 7.0 in 6 Wochen",
+      sections: "Übungsbereiche",
+      allSections: "Alle Bereiche",
+      ph: "Practice Hub",
+      phD: "Listening, Reading, Writing, Speaking",
+      gv: "Grammatik & Wortschatz",
+      gvD: "Sprechgenauigkeit und Wortschatz",
+      sl: "Speaking Lab",
+      slD: "Training mit einem KI-Prüfer",
+      currentStatus: "Aktueller Stand",
+      tests: "Tests"
     },
     kk: {
       newYear: "🎄 Band 8.0 жоспары",
@@ -65,7 +113,9 @@ const Dashboard: React.FC = () => {
       gv: "Грамматика және сөздік",
       gvD: "Сөйлеу дәлдігі мен сөздік қоры",
       sl: "Сөйлеу зертханасы",
-      slD: "AI-экзаменаторымен жаттығу"
+      slD: "AI-экзаменаторымен жаттығу",
+      currentStatus: "Қазіргі күйі",
+      tests: "Тесттер"
     }
   }[language];
   
@@ -104,7 +154,7 @@ const Dashboard: React.FC = () => {
               <div className="w-16 h-16 bg-blue-500/10 rounded-2xl flex items-center justify-center text-3xl">📈</div>
               <div>
                 <h4 className="font-bold text-xl">{t.progress}</h4>
-                <p className="text-xs opacity-50">{language === 'ru' ? 'Текущий статус' : 'Қазіргі күйі'}</p>
+                <p className="text-xs opacity-50">{t.currentStatus}</p>
               </div>
             </div>
             <div className="flex gap-10">
@@ -113,7 +163,7 @@ const Dashboard: React.FC = () => {
                 <p className="text-3xl font-black text-blue-500">{stats.band}</p>
               </div>
               <div className="text-center">
-                <p className="text-[10px] font-black uppercase tracking-widest opacity-40 mb-1">{language === 'ru' ? 'Тестов' : 'Тесттер'}</p>
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-40 mb-1">{t.tests}</p>
                 <p className="text-3xl font-black text-green-500">{stats.completed}</p>
               </div>
             </div>
