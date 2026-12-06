@@ -196,7 +196,7 @@ const ReadingPractice: React.FC = () => {
               </div>
               <p className="text-[10px] text-blue-500 uppercase font-black tracking-[0.2em]">IELTS Reading — Section {section}</p>
             </div>
-            <div className="p-6 md:p-10 max-h-[50vh] lg:max-h-[60vh] overflow-y-auto custom-scrollbar" style={{ fontSize: `${fontSize}px` }}>
+            <div className="p-6 md:p-10 max-h-[60vh] lg:max-h-[calc(100vh-150px)] overflow-y-auto custom-scrollbar" style={{ fontSize: `${fontSize}px` }}>
               <div className="leading-relaxed space-y-4 md:space-y-6 opacity-90 font-serif">
                 {task.passage.split('\n').map((para, i) => <p key={i}>{para}</p>)}
               </div>
