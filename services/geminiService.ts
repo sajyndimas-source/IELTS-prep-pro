@@ -115,52 +115,183 @@ export const generateDiagnosticTest = async (): Promise<any> => {
   return JSON.parse(response.text);
 };
 
+const FALLBACK_VOCAB: Record<string, VocabItem[]> = {
+  Education: [
+    { word: 'compulsory', explanation: 'Обязательный. Нельзя выбрать —must be done.', example: 'English is a compulsory subject in many schools.' },
+    { word: 'curriculum', explanation: 'Учебная программа — весь набор предметов.', example: 'The school revised its curriculum this year.' },
+    { word: 'literacy', explanation: 'Грамотность — умение читать и писать.', example: 'Financial literacy is important for adults.' },
+    { word: 'scholarship', explanation: 'Стипендия — деньги за учёбу.', example: 'She won a scholarship to study abroad.' },
+    { word: 'tuition', explanation: 'Плата за обучение.', example: 'Tuition fees have risen sharply.' },
+    { word: 'dropout', explanation: 'Бросить учёбу — перестать посещать занятия.', example: 'The dropout rate decreased last year.' }
+  ],
+  Technology: [
+    { word: 'innovative', explanation: 'Инновационный — использующий новые идеи.', example: 'The company is known for innovative products.' },
+    { word: 'automation', explanation: 'Автоматизация — работа без участия человека.', example: 'Automation has changed the factory floor.' },
+    { word: 'cutting-edge', explanation: 'Передовой, самый современный.', example: 'They use cutting-edge software.' },
+    { word: 'user-friendly', explanation: 'Удобный в использовании.', example: 'The app has a user-friendly design.' },
+    { word: 'obsolete', explanation: 'Устаревший — больше не нужный.', example: 'Fax machines are almost obsolete.' },
+    { word: 'reliable', explanation: 'Надёжный — можно доверять.', example: 'This is a reliable source of information.' }
+  ],
+  Environment: [
+    { word: 'sustainable', explanation: 'Устойчивый — не вредящий природе в будущем.', example: 'We need sustainable energy sources.' },
+    { word: 'emissions', explanation: 'Выбросы — вредные газы в атмосферу.', example: 'Carbon emissions must be reduced.' },
+    { word: 'renewable', explanation: 'Возобновляемый — solar, wind energy.', example: 'Renewable energy is growing fast.' },
+    { word: 'degradation', explanation: 'Разрушение, ухудшение состояния.', example: 'Soil degradation is a serious problem.' },
+    { word: 'biodiversity', explanation: 'Биоразнообразие — variety of life.', example: 'The park protects local biodiversity.' },
+    { word: 'conservation', explanation: 'Охрана, сохранение природы.', example: 'Wildlife conservation needs global support.' }
+  ],
+  Society: [
+    { word: 'inequality', explanation: 'Неравенство — разница в возможностях.', example: 'Income inequality is rising.' },
+    { word: 'urbanization', explanation: 'Урбанизация — рост городов.', example: 'Urbanization creates housing problems.' },
+    { word: 'demographic', explanation: 'Демографический — связанный с населением.', example: 'Demographic changes affect the economy.' },
+    { word: 'cohesion', explanation: 'Сплочённость — единство общества.', example: 'Social cohesion is important for stability.' },
+    { word: 'stigma', explanation: 'Стигма — негативное клеймо.', example: 'There is still a stigma around mental health.' },
+    { word: 'welfare', explanation: 'Благосостояние, социальная помощь.', example: 'The state provides welfare support.' }
+  ],
+  Health: [
+    { word: 'epidemic', explanation: 'Эпидемия — массовое распространение болезни.', example: 'The epidemic spread quickly.' },
+    { word: 'nutrition', explanation: 'Питание — что мы едим.', example: 'Good nutrition prevents illness.' },
+    { word: 'prevention', explanation: 'Профилактика — предотвращение болезни.', example: 'Prevention is better than cure.' },
+    { word: 'chronic', explanation: 'Хронический — длительный, постоянный.', example: 'Chronic diseases need long treatment.' },
+    { word: 'immune', explanation: 'Иммунный — защищающий от болезней.', example: 'A strong immune system helps.' },
+    { word: 'sedentary', explanation: 'Малоподвижный — без физической активности.', example: 'A sedentary lifestyle is risky.' }
+  ],
+  Business: [
+    { word: 'revenue', explanation: 'Доход, выручка компании.', example: 'Annual revenue grew by 10%.' },
+    { word: 'entrepreneur', explanation: 'Предприниматель.', example: 'The entrepreneur started at 22.' },
+    { word: 'merger', explanation: 'Слияние двух компаний.', example: 'The merger created a giant firm.' },
+    { word: 'stakeholder', explanation: 'Заинтересованная сторона.', example: 'All stakeholders attended the meeting.' },
+    { word: 'profit margin', explanation: 'Маржа прибыли — % от продаж.', example: 'Small shops have low profit margins.' },
+    { word: 'liquidity', explanation: 'Ликвидность — способность платить быстро.', example: 'The company lacks liquidity.' }
+  ],
+  Art: [
+    { word: 'aesthetic', explanation: 'Эстетический — связанный с красотой.', example: 'The design has great aesthetic value.' },
+    { word: 'patron', explanation: 'Меценат — спонсор искусства.', example: 'A wealthy patron funded the museum.' },
+    { word: 'curator', explanation: 'Куратор — организатор выставок.', example: 'The curator chose the paintings.' },
+    { word: 'masterpiece', explanation: 'Шедевр.', example: 'The painting is a true masterpiece.' },
+    { word: 'exhibition', explanation: 'Выставка.', example: 'The exhibition attracted many visitors.' },
+    { word: 'interpretation', explanation: 'Интерпретация — своё понимание.', example: 'Every viewer has their own interpretation.' }
+  ],
+  Travel: [
+    { word: 'itinerary', explanation: 'Маршрут поездки по дням.', example: 'Our itinerary includes three cities.' },
+    { word: 'accommodation', explanation: 'Жильё во время поездки.', example: 'We booked accommodation online.' },
+    { word: 'landmark', explanation: 'Достопримечательность.', example: 'Big Ben is a famous landmark.' },
+    { word: 'departure', explanation: 'Отправление, вылет.', example: 'Departure is at 9 AM.' },
+    { word: 'souvenir', explanation: 'Сувенир — вещь на память.', example: 'She bought a souvenir for her mother.' },
+    { word: 'jet lag', explanation: 'Джетлаг — усталость после перелёта.', example: 'Jet lag made him sleepy for days.' }
+  ]
+};
+
+const FALLBACK_GRAMMAR: Record<string, any[]> = {
+  Tenses: [
+    { rule: 'Present Perfect vs Past Simple', explanation: 'Present Perfect связывает прошлое с настоящим (have done), Past Simple — завершённое действие в прошлом (did).', example: 'I have lived here for 5 years. / I moved here in 2020.' },
+    { rule: 'Future forms', explanation: 'Will для решений/предсказаний, going to для планов, Present Continuous для договорённостей.', example: 'I will help you. / We are going to travel. / I am meeting him tomorrow.' },
+    { rule: 'Past Perfect', explanation: 'had + V3 — действие, которое произошло РАНЬШЕ другого прошлого действия.', example: 'The train had left before we arrived.' }
+  ],
+  'Passive Voice': [
+    { rule: 'Formation', explanation: 'be + V3. Время показывает форма be: is made, was built, will be done.', example: 'The bridge was built in 1990.' },
+    { rule: 'When to use', explanation: 'Когда важен результат или неизвестен исполнитель.', example: 'My car was stolen last night.' },
+    { rule: 'With modals', explanation: 'modal + be + V3: must be finished, should be checked.', example: 'The report must be submitted today.' }
+  ],
+  Conditionals: [
+    { rule: 'Zero conditional', explanation: 'If + Present, Present — общие истины.', example: 'If you heat ice, it melts.' },
+    { rule: 'First conditional', explanation: 'If + Present, will + V — реальное будущее.', example: 'If it rains, we will stay home.' },
+    { rule: 'Second conditional', explanation: 'If + Past, would + V — нереальная ситуация.', example: 'If I were rich, I would travel.' },
+    { rule: 'Third conditional', explanation: 'If + Past Perfect, would have + V3 — сожаление о прошлом.', example: 'If I had studied, I would have passed.' }
+  ],
+  'Relative Clauses': [
+    { rule: 'Who / which / that', explanation: 'Who — люди, which — вещи, that — оба.', example: 'The woman who called is my teacher.' },
+    { rule: 'Where / when / why', explanation: 'Относительные наречия для места, времени, причины.', example: 'The city where I was born is small.' },
+    { rule: 'Defining vs Non-defining', explanation: 'Defining без запятых (важно), non-defining с запятыми (доп. инфо).', example: 'My brother who lives abroad is a doctor. / My brother, who lives abroad, is a doctor.' }
+  ],
+  'Modal Verbs': [
+    { rule: 'Ability & permission', explanation: 'can/could — умение и разрешение, may — вежливое разрешение.', example: 'Can I go now? / You may leave.' },
+    { rule: 'Obligation', explanation: 'must/have to — должен, should — совет.', example: 'You must wear a helmet. / You should see a doctor.' },
+    { rule: 'Deduction', explanation: 'must be — уверенность, might/could be — предположение, can\'t be — невозможность.', example: 'He must be tired. / It can\'t be true.' }
+  ],
+  Articles: [
+    { rule: 'a / an / the', explanation: 'a/an — один из многих, the — конкретный или единственный.', example: 'I saw a dog. The dog was black.' },
+    { rule: 'No article', explanation: 'Без артикля: множественное общее, неисчисляемые обобщения.', example: 'I like music. Dogs are loyal.' },
+    { rule: 'Common mistakes', explanation: 'the с superlatives, уникальными вещами (the sun), first mentions.', example: 'The best student. The internet.' }
+  ],
+  Prepositions: [
+    { rule: 'Time prepositions', explanation: 'at — точное время, on — дни/даты, in — месяцы/годы/время суток.', example: 'at 5pm, on Monday, in July, in the morning' },
+    { rule: 'Place prepositions', explanation: 'in — внутри, on — на поверхности, at — точка.', example: 'in the box, on the table, at the door' },
+    { rule: 'Fixed phrases', explanation: 'Много устойчивых сочетаний нужно запоминать: depend on, listen to, good at.', example: 'She is good at math. It depends on you.' }
+  ],
+  'Complex Structures': [
+    { rule: 'Inversion', explanation: 'Перестановка для强调ения: Never have I seen...', example: 'Never have I been so happy.' },
+    { rule: 'Participle clauses', explanation: '-ing/-ed форма вместо придаточного предложения.', example: 'Walking down the street, I saw him.' },
+    { rule: 'Wish / If only', explanation: 'wish + Past — сожаление о настоящем, wish + Past Perfect — о прошлом.', example: 'I wish I had more time.' }
+  ]
+};
+
+const pickFallback = <T,>(map: Record<string, T[]>, key: string): T[] => map[key] || map[Object.keys(map)[0]];
+
 export const generateVocabTopic = async (topic: string): Promise<VocabItem[]> => {
-  const prompt = `Generate 6 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in Russian and short examples. JSON format.`;
-  const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            word: { type: Type.STRING },
-            explanation: { type: Type.STRING },
-            example: { type: Type.STRING }
-          },
-          required: ["word", "explanation", "example"]
+  try {
+    const prompt = `Generate 6 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in Russian and short examples. JSON format.`;
+    const response = await makeAPICallWithRetry(
+      () => ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                word: { type: Type.STRING },
+                explanation: { type: Type.STRING },
+                example: { type: Type.STRING }
+              },
+              required: ["word", "explanation", "example"]
+            }
+          }
         }
-      }
-    }
-  });
-  return JSON.parse(response.text);
+      }),
+      'vocab-topic'
+    );
+    const parsed = JSON.parse(response.text);
+    if (Array.isArray(parsed) && parsed.length) return parsed;
+  } catch (e) {
+    console.warn('Vocab API failed, using fallback:', e);
+  }
+  return pickFallback(FALLBACK_VOCAB, topic);
 };
 
 export const generateGrammarTopic = async (topic: string): Promise<any[]> => {
-  const prompt = `Explain IELTS Grammar topic: "${topic}". Provide 3 key rules with examples. JSON format.`;
-  const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            rule: { type: Type.STRING },
-            explanation: { type: Type.STRING },
-            example: { type: Type.STRING }
-          },
-          required: ["rule", "explanation", "example"]
+  try {
+    const prompt = `Explain IELTS Grammar topic: "${topic}". Provide 3 key rules with examples. JSON format.`;
+    const response = await makeAPICallWithRetry(
+      () => ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                rule: { type: Type.STRING },
+                explanation: { type: Type.STRING },
+                example: { type: Type.STRING }
+              },
+              required: ["rule", "explanation", "example"]
+            }
+          }
         }
-      }
-    }
-  });
-  return JSON.parse(response.text);
+      }),
+      'grammar-topic'
+    );
+    const parsed = JSON.parse(response.text);
+    if (Array.isArray(parsed) && parsed.length) return parsed;
+  } catch (e) {
+    console.warn('Grammar API failed, using fallback:', e);
+  }
+  return pickFallback(FALLBACK_GRAMMAR, topic);
 };
 
 export const generateWritingTopic = async (taskType: string): Promise<{title: string, prompt: string}> => {

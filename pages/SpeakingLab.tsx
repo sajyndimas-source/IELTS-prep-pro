@@ -152,13 +152,13 @@ const SpeakingLab: React.FC = () => {
         </div>
       </div>
 
-      <div className="lg:w-[400px]">
+      <div className="lg:w-[420px] lg:self-center flex justify-center">
         <AnimatePresence>
           {cueCard ? (
             <motion.div 
               initial={{ opacity: 0, scale: 0.9, x: 20 }}
               animate={{ opacity: 1, scale: 1, x: 0 }}
-              className={`sticky top-28 p-1 rounded-[2.5rem] bg-gradient-to-b from-blue-600 to-indigo-700 shadow-2xl`}
+              className={`sticky top-28 w-full max-w-md p-1 rounded-[2.5rem] bg-gradient-to-b from-blue-600 to-indigo-700 shadow-2xl`}
             >
               <div className={`rounded-[2.4rem] p-8 ${theme === 'dark' ? 'bg-[#0f172a]' : 'bg-white'}`}>
                 <div className="flex justify-between items-start mb-10">
@@ -193,7 +193,7 @@ const SpeakingLab: React.FC = () => {
               </div>
             </motion.div>
           ) : (
-            <div className={`p-10 text-center rounded-[2.5rem] border-2 border-dashed ${theme === 'dark' ? 'border-slate-800' : 'border-slate-200'} opacity-30`}>
+            <div className={`w-full p-10 text-center rounded-[2.5rem] border-2 border-dashed ${theme === 'dark' ? 'border-slate-800' : 'border-slate-200'} opacity-30`}>
               <p className="text-4xl mb-6">🃏</p>
               <p className="font-bold">Нажмите «Генерация карточки», чтобы начать практику Part 2</p>
             </div>
