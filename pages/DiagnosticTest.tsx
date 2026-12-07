@@ -3,9 +3,11 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { generateDiagnosticTest } from '../services/geminiService';
+import { tr } from '../utils/i18n';
 
 const DiagnosticTest: React.FC = () => {
   const { theme, language, userKey } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [loading, setLoading] = useState(false);
   const [testData, setTestData] = useState<any>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -19,7 +21,7 @@ const DiagnosticTest: React.FC = () => {
       setTestData(data);
     } catch (e) {
       console.error(e);
-      alert("Ошибка при загрузке теста. Попробуйте снова.");
+      alert(L('Ошибка при загрузке теста. Попробуйте снова.', 'Тесті жүктеу қатесі. Қайталап көріңіз.', 'Failed to load the test. Please try again.', 'Fehler beim Laden des Tests. Bitte erneut versuchen.'));
     } finally {
       setLoading(false);
     }
@@ -50,7 +52,7 @@ const DiagnosticTest: React.FC = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 md:p-10 text-center">
         <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ repeat: Infinity, duration: 1.5 }} className="text-5xl md:text-6xl mb-6">🧪</motion.div>
-        <h2 className="text-xl md:text-2xl font-black max-w-sm mx-auto">AI формирует ваш персональный тест...</h2>
+        <h2 className="text-xl md:text-2xl font-black max-w-sm mx-auto">{L('AI формирует ваш персональный тест...', 'AI сіздің жеке тестіңізді дайындауда...', 'AI is creating your personal test...', 'KI erstellt deinen persönlichen Test...')}</h2>
       </div>
     );
   }
@@ -59,14 +61,14 @@ const DiagnosticTest: React.FC = () => {
     return (
       <div className="max-w-xl mx-auto px-4 md:px-6 py-12 md:py-20 text-center">
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className={`p-8 md:p-12 rounded-[2.5rem] md:rounded-[3rem] border shadow-2xl ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
-          <h2 className="text-3xl md:text-4xl font-black mb-6">Ваш уровень 📊</h2>
+          <h2 className="text-3xl md:text-4xl font-black mb-6">{L('Ваш уровень','Сіздің деңгейіңіз','Your level','Dein Niveau')} 📊</h2>
           <div className="text-7xl md:text-8xl font-black text-blue-500 mb-4">{result.band}</div>
-          <p className="text-slate-500 mb-8 font-bold uppercase tracking-widest text-[10px] md:text-xs">Прогнозируемый Band Score</p>
+          <p className="text-slate-500 mb-8 font-bold uppercase tracking-widest text-[10px] md:text-xs">{L('Прогнозируемый Band Score','Болжамды Band Score','Estimated Band Score','Geschätzter Band Score')}</p>
           <div className="p-4 md:p-6 bg-blue-600/10 rounded-2xl text-left mb-10">
-             <p className="text-xs md:text-sm">Вы ответили правильно на <b>{result.score} из {result.total}</b> вопросов.</p>
-             <p className="text-[10px] md:text-xs mt-2 opacity-60 leading-relaxed">Этот результат основан на быстрой диагностике Grammar, Vocabulary и Logic. Начните практику в Хабе для точных результатов!</p>
+             <p className="text-xs md:text-sm" dangerouslySetInnerHTML={{ __html: L('Вы ответили правильно на <b>{score} из {total}</b> вопросов.', 'Сіз <b>{total} сұрақтың {score}</b>-уіне дұрыс жауап бердіңіз.', 'You answered <b>{score} of {total}</b> questions correctly.', 'Du hast <b>{score} von {total}</b> Fragen richtig beantwortet.').replace('{score}', String(result.score)).replace('{total}', String(result.total)) }} />
+             <p className="text-[10px] md:text-xs mt-2 opacity-60 leading-relaxed">{L('Этот результат основан на быстрой диагностике Grammar, Vocabulary и Logic. Начните практику в Хабе для точных результатов!', 'Бұл нәтиже Grammar, Vocabulary және Logic бойынша жылдам диагностикаға негізделген. Нақты нәтижелер үшін Хабта жаттығуды бастаңыз!', 'This result is based on a quick diagnostic of Grammar, Vocabulary and Logic. Start practising in the Hub for accurate results!', 'Dieses Ergebnis basiert auf einer kurzen Diagnose zu Grammar, Vocabulary und Logic. Beginne im Hub zu üben, um genaue Ergebnisse zu erhalten!')}</p>
           </div>
-          <button onClick={() => window.location.href='/practice-hub'} className="w-full bg-blue-600 text-white py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-lg md:text-xl shadow-lg shadow-blue-500/20 active:scale-95 transition-transform">В Личный Хаб 🚀</button>
+          <button onClick={() => window.location.href='/practice-hub'} className="w-full bg-blue-600 text-white py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-lg md:text-xl shadow-lg shadow-blue-500/20 active:scale-95 transition-transform">{L('В Личный Хаб','Жеке Хабқа','To My Hub','Zum Hub')} 🚀</button>
         </motion.div>
       </div>
     );
@@ -77,7 +79,7 @@ const DiagnosticTest: React.FC = () => {
     return (
       <div className="max-w-2xl mx-auto px-4 md:px-6 py-10 md:py-20">
         <div className="mb-6 md:mb-8 flex justify-between items-center">
-          <span className="text-[10px] font-black opacity-40 uppercase tracking-widest">Вопрос {currentIdx + 1} / {testData.questions.length}</span>
+          <span className="text-[10px] font-black opacity-40 uppercase tracking-widest">{L('Вопрос','Сұрақ','Question','Frage')} {currentIdx + 1} / {testData.questions.length}</span>
           <div className="w-24 md:w-32 h-2 bg-slate-800 rounded-full overflow-hidden">
              <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${((currentIdx + 1) / testData.questions.length) * 100}%` }} />
           </div>
@@ -94,7 +96,7 @@ const DiagnosticTest: React.FC = () => {
             ))}
           </div>
           {currentIdx === testData.questions.length - 1 && answers[q.id] && (
-            <button onClick={finishTest} className="w-full mt-8 md:mt-10 bg-green-600 text-white py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-lg shadow-lg shadow-green-500/20 active:scale-95 transition-transform">Завершить тест</button>
+            <button onClick={finishTest} className="w-full mt-8 md:mt-10 bg-green-600 text-white py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-lg shadow-lg shadow-green-500/20 active:scale-95 transition-transform">{L('Завершить тест','Тесті аяқтау','Finish test','Test beenden')}</button>
           )}
         </motion.div>
       </div>
@@ -107,13 +109,13 @@ const DiagnosticTest: React.FC = () => {
         <div className="relative z-10">
           <span className="text-5xl md:text-6xl mb-8 block">🧪</span>
           <h1 className="text-2xl xs:text-3xl md:text-6xl font-black mb-6 leading-tight break-words hyphens-auto">
-            Диагностический<br className="hidden md:block" /> тест
+            {L('Диагностический','Диагностикалық','Diagnostic','Diagnose') + ' '}<br className="hidden md:block" />{L('тест','тест','test','test')}
           </h1>
           <p className="text-sm md:text-xl opacity-60 max-w-2xl mx-auto mb-10 md:mb-12 leading-relaxed">
-            Узнайте свой примерный Band Score за 10 вопросов. AI проверит знания Grammar, Vocabulary и Reading Logic.
+            {L('Узнайте свой примерный Band Score за 10 вопросов. AI проверит знания Grammar, Vocabulary и Reading Logic.', '10 сұрақ арқылы шамамен Band Score-ыңызды біліңіз. AI Grammar, Vocabulary және Reading Logic біліміңізді тексереді.', 'Find out your approximate Band Score in 10 questions. AI will test your Grammar, Vocabulary and Reading Logic.', 'Finde in 10 Fragen deinen ungefähren Band Score heraus. Die KI prüft deine Kenntnisse in Grammar, Vocabulary und Reading Logic.')}
           </p>
           <button onClick={startTest} className="bg-blue-600 text-white px-8 md:px-12 py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-lg md:text-xl hover:bg-blue-700 hover:scale-105 transition-all shadow-xl shadow-blue-500/20 active:scale-95">
-            Начать диагностику 🚀
+            {L('Начать диагностику','Диагностиканы бастау','Start diagnostic','Diagnose starten')} 🚀
           </button>
         </div>
         <div className="absolute top-0 right-0 p-8 opacity-5">

@@ -2,6 +2,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
+import { tr } from '../utils/i18n';
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
@@ -61,6 +62,9 @@ const barData = [
 
 const Progress: React.FC = () => {
   const { theme, language } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
+  const skillName = (s: string) => ({ Listening: L('Аудирование','Тыңдалым','Listening','Hören'), Reading: L('Чтение','Оқу','Reading','Lesen'), Writing: L('Письмо','Жазу','Writing','Schreiben'), Speaking: L('Говорение','Сөйлеу','Speaking','Sprechen'), Grammar: L('Грамматика','Грамматика','Grammar','Grammatik'), Vocab: L('Словарный запас','Сөздік қор','Vocabulary','Wortschatz') } as Record<string,string>)[s] || s;
+  const localizedRadar = radarData.map(d => ({ ...d, subject: skillName(d.subject) }));
   const mockData = generateMockData();
   const dateFormatter = new Intl.DateTimeFormat(({ ru: 'ru-RU', kk: 'kk-KZ', en: 'en-US', de: 'de-DE' } as const)[language], {
     day: 'numeric',
@@ -70,8 +74,8 @@ const Progress: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
       <header className="mb-12">
-        <h2 className={`text-4xl font-black mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>Ваш прогресс 📈</h2>
-        <p className="opacity-50 font-medium">AI-анализ вашего роста за последний месяц</p>
+        <h2 className={`text-4xl font-black mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{L('Ваш прогресс','Сіздің прогресіңіз','Your progress','Dein Fortschritt')} 📈</h2>
+        <p className="opacity-50 font-medium">{L('AI-анализ вашего роста за последний месяц','Соңғы айдағы дамуыңыздың AI-талдауы','AI analysis of your growth over the last month','KI-Analyse deines Wachstums im letzten Monat')}</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
@@ -80,10 +84,10 @@ const Progress: React.FC = () => {
           animate={{ opacity: 1, x: 0 }}
           className={`col-span-1 p-8 rounded-[2.5rem] border ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-xl shadow-slate-200/50'}`}
         >
-          <h3 className="text-xl font-bold mb-8">Баланс навыков</h3>
+          <h3 className="text-xl font-bold mb-8">{L('Баланс навыков','Дағды баланс','Skill balance','Fähigkeitsbalance')}</h3>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+              <RadarChart cx="50%" cy="50%" outerRadius="80%" data={localizedRadar}>
                 <PolarGrid stroke={theme === 'dark' ? '#334155' : '#e2e8f0'} />
                 <PolarAngleAxis dataKey="subject" tick={{ fill: theme === 'dark' ? '#94a3b8' : '#64748b', fontSize: 10 }} />
                 <Radar
@@ -104,7 +108,7 @@ const Progress: React.FC = () => {
           className={`col-span-1 lg:col-span-2 p-8 rounded-[2.5rem] border ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-xl shadow-slate-200/50'}`}
         >
           <div className="flex justify-between items-center mb-8">
-            <h3 className="text-xl font-bold">Динамика Band Score</h3>
+            <h3 className="text-xl font-bold">{L('Динамика Band Score','Band Score динамикасы','Band Score trend','Band-Score-Trend')}</h3>
             <div className="flex gap-2">
               <span className="flex items-center gap-1 text-[10px] font-bold text-blue-500"><div className="w-2 h-2 rounded-full bg-blue-500"/> Listening</span>
               <span className="flex items-center gap-1 text-[10px] font-bold text-green-500"><div className="w-2 h-2 rounded-full bg-green-500"/> Reading</span>
@@ -151,17 +155,17 @@ const Progress: React.FC = () => {
         animate={{ opacity: 1, y: 0 }}
         className={`mb-12 p-8 rounded-[2.5rem] border ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-xl shadow-slate-200/50'}`}
       >
-        <h3 className="text-xl font-bold mb-8">История прогресса</h3>
+        <h3 className="text-xl font-bold mb-8">{L('История прогресса','Прогресс тарихы','Progress history','Fortschrittshistorie')}</h3>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className={`border-b ${theme === 'dark' ? 'border-slate-700' : 'border-slate-200'}`}>
-                <th className="text-left py-3 px-4 font-bold text-sm">Дата</th>
+                <th className="text-left py-3 px-4 font-bold text-sm">{L('Дата','Күні','Date','Datum')}</th>
                 <th className="text-center py-3 px-4 font-bold text-sm text-blue-500">Listening</th>
                 <th className="text-center py-3 px-4 font-bold text-sm text-green-500">Reading</th>
                 <th className="text-center py-3 px-4 font-bold text-sm text-purple-500">Writing</th>
                 <th className="text-center py-3 px-4 font-bold text-sm text-orange-500">Speaking</th>
-                <th className="text-center py-3 px-4 font-bold text-sm">Средний</th>
+                <th className="text-center py-3 px-4 font-bold text-sm">{L('Средний','Орташа','Average','Durchschnitt')}</th>
               </tr>
             </thead>
             <tbody>
@@ -201,10 +205,10 @@ const Progress: React.FC = () => {
       </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <ScoreMetric label="Listening" score="7.5" delta="+2.0" theme={theme} color="text-blue-500" />
-        <ScoreMetric label="Reading" score="7.5" delta="+1.5" theme={theme} color="text-green-500" />
-        <ScoreMetric label="Writing" score="7.0" delta="+2.0" theme={theme} color="text-purple-500" />
-        <ScoreMetric label="Speaking" score="7.5" delta="+2.0" theme={theme} color="text-orange-500" />
+        <ScoreMetric label={L('Аудирование','Тыңдалым','Listening','Hören')} score="7.5" delta="+2.0" theme={theme} color="text-blue-500" />
+        <ScoreMetric label={L('Чтение','Оқу','Reading','Lesen')} score="7.5" delta="+1.5" theme={theme} color="text-green-500" />
+        <ScoreMetric label={L('Письмо','Жазу','Writing','Schreiben')} score="7.0" delta="+2.0" theme={theme} color="text-purple-500" />
+        <ScoreMetric label={L('Говорение','Сөйлеу','Speaking','Sprechen')} score="7.5" delta="+2.0" theme={theme} color="text-orange-500" />
       </div>
 
       <motion.div 
@@ -215,9 +219,9 @@ const Progress: React.FC = () => {
         <div className="flex gap-4 items-start">
           <span className="text-3xl">🤖</span>
           <div>
-            <h4 className="font-bold text-lg mb-2">Совет от AI-Наставника</h4>
+            <h4 className="font-bold text-lg mb-2">{L('Совет от AI-Наставника','AI-мұғалімнен кеңес','Tip from your AI mentor','Tipp von deinem KI-Mentor')}</h4>
             <p className="text-sm opacity-70 leading-relaxed max-w-3xl">
-              Ваш Band Score вырос в среднем на 1.75 балла за 4 недели! Самый большой прогресс заметен в Listening. Обратите внимание на Writing Task 2 — ваши оценки по критерию "Lexical Resource" начали расти, но "Coherence" все еще требует внимания. Попробуйте попрактиковаться с вводными фразами сегодня.
+              {L('Ваш Band Score вырос в среднем на 1.75 балла за 4 недели! Самый большой прогресс заметен в Listening. Обратите внимание на Writing Task 2 — ваши оценки по критерию "Lexical Resource" начали расти, но "Coherence" все еще требует внимания. Попробуйте попрактиковаться с вводными фразами сегодня.', 'Band Score 4 аптада орташа 1.75 баллге өсті! Ең үлкен прогресс Listening-те. Writing Task 2-ге назар аударыңыз — "Lexical Resource" бағалары өсті, бірақ "Coherence" әлі де назарды талап етеді. Бүгін кіріспе фразалармен жаттығу жасаңыз.', 'Your Band Score grew by an average of 1.75 points in 4 weeks! The biggest progress is in Listening. Pay attention to Writing Task 2 — your "Lexical Resource" scores are rising, but "Coherence" still needs work. Try practising intro phrases today.', 'Dein Band Score ist in 4 Wochen durchschnittlich um 1,75 Punkte gestiegen! Der größte Fortschritt zeigt sich bei Listening. Achte auf Writing Task 2 — deine Werte für "Lexical Resource" steigen, aber "Coherence" braucht noch Aufmerksamkeit. Übe heute Einleitungsphrasen.')}
             </p>
           </div>
         </div>

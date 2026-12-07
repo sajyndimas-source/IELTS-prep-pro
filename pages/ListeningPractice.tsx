@@ -5,9 +5,11 @@ import { useApp } from '../context/AppContext';
 import { generateListeningTask, generateSpeech } from '../services/geminiService';
 import { applyTextHighlight, clearTextHighlight } from '../services/highlight';
 import { decode, decodeAudioData } from '../services/audioUtils';
+import { tr } from '../utils/i18n';
 
 const ListeningPractice: React.FC = () => {
-  const { theme } = useApp();
+  const { theme, language } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [loading, setLoading] = useState(false);
   const [task, setTask] = useState<any | null>(null);
   const [audioBase64, setAudioBase64] = useState<string | null>(null);
@@ -34,12 +36,12 @@ const ListeningPractice: React.FC = () => {
         .then(setAudioBase64)
         .catch((e) => {
           console.error(e);
-          alert("Не удалось сгенерировать аудио. Попробуйте еще раз.");
+          alert(L('Не удалось сгенерировать аудио. Попробуйте еще раз.', 'Аудио жасау мүмкін болмады. Қайталап көріңіз.', 'Failed to generate audio. Please try again.', 'Audio konnte nicht erstellt werden. Bitte erneut versuchen.'));
         })
         .finally(() => setAudioLoading(false));
     } catch (e) {
       console.error(e);
-      alert("Не удалось загрузить задание. Попробуйте еще раз.");
+      alert(L('Не удалось загрузить задание. Попробуйте еще раз.', 'Тапсырманы жүктеу мүмкін болмады. Қайталап көріңіз.', 'Failed to load the task. Please try again.', 'Aufgabe konnte nicht geladen werden. Bitte erneut versuchen.'));
     } finally {
       setLoading(false);
     }
@@ -83,15 +85,15 @@ const ListeningPractice: React.FC = () => {
   if (loading) return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 md:p-10 text-center">
       <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2 }} className="text-5xl md:text-6xl mb-6">🎧</motion.div>
-      <h2 className="text-xl md:text-2xl font-black">AI подбирает голоса и настраивает акцент...</h2>
-      <p className="opacity-50 mt-2 text-sm">Генерация IELTS аудио секции</p>
+      <h2 className="text-xl md:text-2xl font-black">{L('AI подбирает голоса и настраивает акцент...', 'AI дауыс таңдап, акцентті баптайды...', 'AI is picking voices and tuning the accent...', 'KI wählt Stimmen und stimmt den Akzent ein...')}</h2>
+      <p className="opacity-50 mt-2 text-sm">{L('Генерация IELTS аудио секции', 'IELTS аудио бөлімі жасалуда', 'Generating IELTS audio section', 'IELTS-Audioabschnitt wird erstellt')}</p>
     </div>
   );
 
   if (!task) return (
     <div className="max-w-4xl mx-auto px-4 md:px-6 py-12 md:py-24 text-center">
       <h2 className="text-3xl md:text-4xl font-black mb-8 md:mb-12">IELTS Listening Lab 🎧</h2>
-      <p className="mb-8 md:mb-12 opacity-60 max-w-xl mx-auto text-base md:text-lg">Каждая секция генерируется индивидуально с разными голосами и скоростью речи.</p>
+      <p className="mb-8 md:mb-12 opacity-60 max-w-xl mx-auto text-base md:text-lg">{L('Каждая секция генерируется индивидуально с разными голосами и скоростью речи.', 'Әр бөлім әртүрлі дауыс пен сөйлеу жылдамдығымен жеке жасалады.', 'Each section is generated individually with different voices and speech speed.', 'Jeder Abschnitt wird individuell mit verschiedenen Stimmen und Tempi erstellt.')}</p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
         {[
           { id: 'Easy', label: 'Section 1', desc: 'Slow, Monologue' },
@@ -115,13 +117,13 @@ const ListeningPractice: React.FC = () => {
       <header className="mb-8 md:mb-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <button onClick={() => { sourceRef.current?.stop(); setIsPlaying(false); setTask(null); }} className="text-[10px] font-black opacity-40 hover:opacity-100 uppercase tracking-widest mb-2 flex items-center gap-2">
-            <span>←</span> В меню
+            <span>←</span> {L('В меню', 'Мәзірге', 'To menu', 'Zum Menü')}
           </button>
           <h2 className="text-2xl md:text-3xl font-black">{task.title}</h2>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={applyTextHighlight} title="Выделить текст" className="w-10 h-10 rounded-xl bg-slate-500/10 hover:bg-yellow-400 hover:text-black transition-all text-lg">🖍️</button>
-          <button onClick={clearTextHighlight} title="Убрать выделение" className="w-10 h-10 rounded-xl bg-slate-500/10 hover:bg-red-500 hover:text-white transition-all text-sm font-black">✕</button>
+          <button onClick={applyTextHighlight} title={L('Выделить текст', 'Мәтінді белгілеу', 'Highlight text', 'Text markieren')} className="w-10 h-10 rounded-xl bg-slate-500/10 hover:bg-yellow-400 hover:text-black transition-all text-lg">🖍️</button>
+          <button onClick={clearTextHighlight} title={L('Убрать выделение', 'Белгілеуді өшіру', 'Remove highlight', 'Markierung entfernen')} className="w-10 h-10 rounded-xl bg-slate-500/10 hover:bg-red-500 hover:text-white transition-all text-sm font-black">✕</button>
           {isSubmitted && <div className="bg-blue-600 text-white px-6 py-2 rounded-xl font-black text-lg shadow-xl">Score: {score}/{task.questions.length}</div>}
         </div>
       </header>
@@ -133,11 +135,11 @@ const ListeningPractice: React.FC = () => {
         <div className="flex-1 space-y-4 text-center md:text-left">
           <div className="flex flex-wrap justify-center md:justify-start gap-2 md:gap-3">
              <span className="px-2 md:px-3 py-1 bg-blue-500/10 text-blue-500 rounded-lg text-[8px] md:text-[10px] font-black uppercase tracking-widest border border-blue-500/20">Section {task.section}</span>
-             <span className="px-2 md:px-3 py-1 bg-purple-500/10 text-purple-500 rounded-lg text-[8px] md:text-[10px] font-black uppercase tracking-widest border border-purple-500/20">{task.accent} Accent</span>
-             <span className="px-2 md:px-3 py-1 bg-orange-500/10 text-orange-500 rounded-lg text-[8px] md:text-[10px] font-black uppercase tracking-widest border border-orange-500/20">{task.isDialogue ? '2 Speakers' : '1 Speaker'}</span>
+             <span className="px-2 md:px-3 py-1 bg-purple-500/10 text-purple-500 rounded-lg text-[8px] md:text-[10px] font-black uppercase tracking-widest border border-purple-500/20">{task.accent} {L('Акцент', 'Акцент', 'Accent', 'Akzent')}</span>
+             <span className="px-2 md:px-3 py-1 bg-orange-500/10 text-orange-500 rounded-lg text-[8px] md:text-[10px] font-black uppercase tracking-widest border border-orange-500/20">{task.isDialogue ? L('2 спикера', '2 сөйлеуші', '2 Speakers', '2 Sprecher') : L('1 спикер', '1 сөйлеуші', '1 Speaker', '1 Sprecher')}</span>
           </div>
           <p className="font-bold text-sm md:text-lg leading-relaxed opacity-80">
-            {audioLoading ? 'Генерация аудио...' : isPlaying ? 'Пожалуйста, слушайте внимательно.' : 'Нажмите кнопку, чтобы начать прослушивание.'}
+            {audioLoading ? L('Генерация аудио...', 'Аудио жасалуда...', 'Generating audio...', 'Audio wird erstellt...') : isPlaying ? L('Пожалуйста, слушайте внимательно.', 'Зейін салып тыңдаңыз.', 'Please listen carefully.', 'Bitte aufmerksam zuhören.') : L('Нажмите кнопку, чтобы начать прослушивание.', 'Тыңдауды бастау үшін батырманы басыңыз.', 'Press the button to start listening.', 'Drücke den Button, um das Anhören zu starten.')}
           </p>
         </div>
       </div>
@@ -175,17 +177,17 @@ const ListeningPractice: React.FC = () => {
               ))}
             </div>
             )}
-            {isSubmitted && !isCorrect(q) && <p className="mt-4 text-[10px] font-black text-green-500 uppercase tracking-widest">Правильный ответ: {q.correctAnswer}</p>}
+            {isSubmitted && !isCorrect(q) && <p className="mt-4 text-[10px] font-black text-green-500 uppercase tracking-widest">{L('Правильный ответ', 'Дұрыс жауап', 'Correct answer', 'Richtige Antwort')}: {q.correctAnswer}</p>}
           </div>
         ))}
       </div>
 
       {!isSubmitted ? (
-        <button onClick={submitAnswers} disabled={Object.keys(answers).length < task.questions.length} className="w-full mt-8 md:mt-12 bg-blue-600 text-white py-4 md:py-6 rounded-2xl md:rounded-3xl font-black text-xl md:text-2xl shadow-xl hover:bg-blue-700 disabled:opacity-20 transition-all active:scale-95">Проверить ответы 🚀</button>
+        <button onClick={submitAnswers} disabled={Object.keys(answers).length < task.questions.length} className="w-full mt-8 md:mt-12 bg-blue-600 text-white py-4 md:py-6 rounded-2xl md:rounded-3xl font-black text-xl md:text-2xl shadow-xl hover:bg-blue-700 disabled:opacity-20 transition-all active:scale-95">{L('Проверить ответы 🚀', 'Жауаптарды тексеру 🚀', 'Check answers 🚀', 'Antworten prüfen 🚀')}</button>
       ) : (
         <div className="flex flex-col sm:flex-row gap-3 md:gap-4 mt-8 md:mt-12">
-          <button onClick={() => setTask(null)} className="flex-1 bg-slate-800 text-white py-4 md:py-6 rounded-2xl md:rounded-3xl font-black text-lg md:text-xl hover:bg-slate-700 transition-all">Новое задание 🔄</button>
-          <button onClick={() => setIsSubmitted(false)} className="flex-1 border-2 border-slate-800 py-4 md:py-6 rounded-2xl md:rounded-3xl font-black text-lg md:text-xl hover:bg-slate-500/5 transition-all">Посмотреть ответы</button>
+          <button onClick={() => setTask(null)} className="flex-1 bg-slate-800 text-white py-4 md:py-6 rounded-2xl md:rounded-3xl font-black text-lg md:text-xl hover:bg-slate-700 transition-all">{L('Новое задание 🔄', 'Жаңа тапсырма 🔄', 'New task 🔄', 'Neue Aufgabe 🔄')}</button>
+          <button onClick={() => setIsSubmitted(false)} className="flex-1 border-2 border-slate-800 py-4 md:py-6 rounded-2xl md:rounded-3xl font-black text-lg md:text-xl hover:bg-slate-500/5 transition-all">{L('Посмотреть ответы', 'Жауаптарды көру', 'View answers', 'Antworten ansehen')}</button>
         </div>
       )}
     </div>

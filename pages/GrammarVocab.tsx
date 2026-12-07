@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { generateVocabTopic, generateGrammarTopic } from '../services/geminiService';
 import { VocabItem } from '../types';
+import { langName } from '../utils/i18n';
 
 const GrammarVocab: React.FC = () => {
   const { theme, language, userKey } = useApp();
@@ -176,9 +177,9 @@ const GrammarVocab: React.FC = () => {
     setLoading(true);
     setDataList([]);
     try {
-      const data = mode === 'Vocab' 
-        ? await generateVocabTopic(topicKey) 
-        : await generateGrammarTopic(topicKey);
+      const data = mode === 'Vocab'
+        ? await generateVocabTopic(topicKey, langName(language))
+        : await generateGrammarTopic(topicKey, langName(language));
       setDataList(data);
     } catch (e) {
       console.error(e);

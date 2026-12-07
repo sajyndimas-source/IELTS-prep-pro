@@ -6,9 +6,11 @@ import { useApp } from '../context/AppContext';
 import { createLiveSpeakingSession } from '../services/geminiService';
 import { decode, decodeAudioData, createBlob } from '../services/audioUtils';
 import { TranscriptionItem } from '../types';
+import { tr } from '../utils/i18n';
 
 const SpeakingPractice: React.FC = () => {
-  const { theme } = useApp();
+  const { theme, language } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -148,22 +150,22 @@ const SpeakingPractice: React.FC = () => {
     <div className={`min-h-screen pt-12 px-6 pb-24 transition-colors duration-300 ${theme === 'dark' ? 'bg-[#0f172a]' : 'bg-slate-50'}`}>
       <div className="max-w-4xl mx-auto">
         <Link to="/practice-hub" className="text-slate-500 hover:text-blue-500 transition-colors flex items-center gap-2 mb-8 text-sm font-medium">
-          <span>←</span> Назад в Хаб
+          <span>←</span> {L('Назад в Хаб', 'Хабқа оралу', 'Back to Hub', 'Zurück zum Hub')}
         </Link>
 
         <div className={`rounded-[2.5rem] shadow-2xl overflow-hidden mb-8 border transition-all ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
           <div className={`p-10 border-b ${theme === 'dark' ? 'border-slate-800 bg-slate-800/30' : 'border-slate-100 bg-slate-50/50'}`}>
             <h1 className={`text-3xl font-bold mb-3 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>IELTS Speaking Coach</h1>
-            <p className="text-slate-500 text-sm">Ответьте на вопрос вслух. AI проанализирует вашу речь на предмет произношения, грамматики и беглости.</p>
+            <p className="text-slate-500 text-sm">{L('Ответьте на вопрос вслух. AI проанализирует вашу речь на предмет произношения, грамматики и беглости.', 'Сұраққа дауыстап жауап беріңіз. AI сіздің айтұныңызды айтылым, грамматика және еркіндік бойынша талдайды.', 'Answer the question out loud. AI will analyse your speech for pronunciation, grammar and fluency.', 'Beantworte die Frage laut. Die KI analysiert deine Sprache auf Aussprache, Grammatik und Flüssigkeit.')}</p>
           </div>
 
           <div className="p-10">
             <div className={`rounded-2xl p-8 border-l-4 border-orange-600 relative mb-10 transition-colors ${theme === 'dark' ? 'bg-slate-900/50' : 'bg-orange-50/30'}`}>
               <div className="mb-4 flex justify-between items-center">
-                <span className="text-orange-500 font-black text-[10px] uppercase tracking-widest">Вопрос {currentQuestionIndex + 1} из {questions.length}</span>
+                <span className="text-orange-500 font-black text-[10px] uppercase tracking-widest">{L('Вопрос', 'Сұрақ', 'Question', 'Frage')} {currentQuestionIndex + 1} {L('из', '/', 'of', 'von')} {questions.length}</span>
                 {isSessionActive && (
                    <span className="flex items-center gap-2 text-xs font-bold text-green-500">
-                     <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> Идет запись
+                     <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> {L('Идет запись', 'Жазылуда', 'Recording', 'Aufnahme läuft')}
                    </span>
                 )}
               </div>
@@ -193,7 +195,7 @@ const SpeakingPractice: React.FC = () => {
                 )}
               </motion.button>
               <p className={`mt-6 text-sm font-medium ${isSessionActive ? 'text-red-500 animate-pulse' : 'text-slate-500'}`}>
-                {isConnecting ? 'Подключение к AI...' : isSessionActive ? 'Нажмите, чтобы завершить ответ' : 'Нажмите, чтобы начать отвечать'}
+                {isConnecting ? L('Подключение к AI...', 'AI-ға қосылуда...', 'Connecting to AI...', 'Verbinde mit KI...') : isSessionActive ? L('Нажмите, чтобы завершить ответ', 'Жауапты аяқтау үшін басыңыз', 'Press to finish your answer', 'Drücke, um deine Antwort zu beenden') : L('Нажмите, чтобы начать отвечать', 'Жауап беруді бастау үшін басыңыз', 'Press to start answering', 'Drücke, um mit dem Antworten zu beginnen')}
               </p>
             </div>
 
@@ -205,7 +207,7 @@ const SpeakingPractice: React.FC = () => {
                   exit={{ opacity: 0 }}
                   className={`mt-10 p-6 rounded-2xl border ${theme === 'dark' ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'}`}
                 >
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">Ваша речь:</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">{L('Ваша речь:', 'Сіздің айтқаныңыз:', 'Your speech:', 'Deine Sprache:')}</h4>
                   <div className="space-y-4 max-h-48 overflow-y-auto custom-scrollbar pr-2">
                     {transcriptions.filter(t => t.type === 'user').map((t, i) => (
                       <p key={i} className={`text-lg font-medium italic ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
@@ -213,7 +215,7 @@ const SpeakingPractice: React.FC = () => {
                       </p>
                     ))}
                     {transcriptions.filter(t => t.type === 'user').length === 0 && isSessionActive && (
-                      <p className="text-slate-500 italic animate-pulse">Слушаю...</p>
+                      <p className="text-slate-500 italic animate-pulse">{L('Слушаю...', 'Тыңдап жатырмын...', 'Listening...', 'Höre zu...')}</p>
                     )}
                   </div>
                 </motion.div>
@@ -229,7 +231,7 @@ const SpeakingPractice: React.FC = () => {
                 >
                   <div className="flex items-center gap-3 mb-6">
                     <span className="text-2xl">🤖</span>
-                    <h4 className={`text-xl font-bold ${theme === 'dark' ? 'text-blue-400' : 'text-blue-700'}`}>Анализ от AI</h4>
+                    <h4 className={`text-xl font-bold ${theme === 'dark' ? 'text-blue-400' : 'text-blue-700'}`}>{L('Анализ от AI', 'AI талдауы', 'AI Analysis', 'KI-Analyse')}</h4>
                   </div>
                   <div className="space-y-4">
                     {transcriptions.filter(t => t.type === 'ai').map((t, i) => (
@@ -252,7 +254,7 @@ const SpeakingPractice: React.FC = () => {
                     : (theme === 'dark' ? 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50')
                 }`}
               >
-                Предыдущий вопрос
+                {L('Предыдущий вопрос', 'Алдыңғы сұрақ', 'Previous question', 'Vorherige Frage')}
               </button>
               <button 
                 onClick={handleNextQuestion}
@@ -263,7 +265,7 @@ const SpeakingPractice: React.FC = () => {
                     : 'bg-orange-600 text-white hover:bg-orange-700 shadow-lg shadow-orange-900/20 active:scale-95'
                 }`}
               >
-                Следующий вопрос
+                {L('Следующий вопрос', 'Келесі сұрақ', 'Next question', 'Nächste Frage')}
               </button>
             </div>
           </div>
@@ -272,7 +274,7 @@ const SpeakingPractice: React.FC = () => {
         <div className={`p-6 rounded-2xl border-l-4 border-blue-400 flex gap-4 ${theme === 'dark' ? 'bg-blue-600/10' : 'bg-blue-50'}`}>
           <span className="text-xl">💡</span>
           <p className={`text-xs leading-relaxed ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-            <span className="font-bold text-blue-500">Совет:</span> Постарайтесь говорить не менее 45 секунд на каждый вопрос. AI оценит не только правильность слов, но и естественность ваших интонаций.
+            <span className="font-bold text-blue-500">{L('Совет:', 'Кеңес:', 'Tip:', 'Tipp:')}</span> {L('Постарайтесь говорить не менее 45 секунд на каждый вопрос. AI оценит не только правильность слов, но и естественность ваших интонаций.', 'Әр сұраққа кемінде 45 секунд dziękińыз. AI сөздердің дұрыстығын ғана емес, интонацияның табиғилықты да бағалайды.', 'Try to speak for at least 45 seconds on each question. AI evaluates not only word accuracy but also the naturalness of your intonation.', 'Versuche, bei jeder Frage mindestens 45 Sekunden zu sprechen. Die KI bewertet nicht nur die Wortwahl, sondern auch die Natürlichkeit deiner Intonation.')}
           </p>
         </div>
       </div>

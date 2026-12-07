@@ -6,9 +6,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { generateReadingTask, getReadingAnalysis } from '../services/geminiService';
 import { applyTextHighlight, clearTextHighlight } from '../services/highlight';
 import { ReadingTask } from '../types';
+import { tr, langName } from '../utils/i18n';
 
 const ReadingPractice: React.FC = () => {
   const { theme, language } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [fontSize, setFontSize] = useState<number>(18);
   const [task, setTask] = useState<ReadingTask | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -33,7 +35,7 @@ const ReadingPractice: React.FC = () => {
       setTask(newTask);
     } catch (error) {
       console.error("Failed to fetch reading task:", error);
-      alert("Не удалось сгенерировать задание. Попробуйте еще раз.");
+      alert(L('Не удалось сгенерировать задание. Попробуйте еще раз.', 'Тапсырманы жасау мүмкін болмады. Қайталап көріңіз.', 'Failed to generate the task. Please try again.', 'Aufgabe konnte nicht erstellt werden. Bitte erneut versuchen.'));
       setShowConfig(true);
     } finally {
       setLoading(false);
@@ -62,7 +64,7 @@ const ReadingPractice: React.FC = () => {
       } else {
         errors.push({
           question: q.question,
-          userAnswer: answers[q.id] || 'No answer',
+          userAnswer: answers[q.id] || L('Нет ответа', 'Жауап жоқ', 'No answer', 'Keine Antwort'),
           correctAnswer: q.correctAnswer
         });
       }
@@ -73,10 +75,10 @@ const ReadingPractice: React.FC = () => {
     
     setAnalysisLoading(true);
     try {
-      const feedback = await getReadingAnalysis(correctCount, task.questions.length, task.passage, errors);
+      const feedback = await getReadingAnalysis(correctCount, task.questions.length, task.passage, errors, langName(language));
       setAiFeedback(feedback);
     } catch (e) {
-      setAiFeedback("Ваш результат сохранен. Продолжайте тренировки!");
+      setAiFeedback(L('Ваш результат сохранен. Продолжайте тренировки!', 'Нәтижеңіз сақталды. Жаттығуды жалғастырыңыз!', 'Your result is saved. Keep practising!', 'Dein Ergebnis ist gespeichert. Weiter üben!'));
     } finally {
       setAnalysisLoading(false);
     }
@@ -84,18 +86,18 @@ const ReadingPractice: React.FC = () => {
 
   const sectionInfo = {
     1: {
-      label: language !== 'kk' ? 'Секция 1' : '1-бөлім',
-      desc: language !== 'kk' ? 'Легкий текст · 14 вопросов' : 'Оңай мәтін · 14 сұрақ',
+      label: L('Секция 1', '1-бөлім', 'Section 1', 'Abschnitt 1'),
+      desc: L('Легкий текст · 14 вопросов', 'Оңай мәтін · 14 сұрақ', 'Easy text · 14 questions', 'Leichter Text · 14 Fragen'),
       icon: '🌿'
     },
     2: {
-      label: language !== 'kk' ? 'Секция 2' : '2-бөлім',
-      desc: language !== 'kk' ? 'Средний текст · 13 вопросов' : 'Орташа мәтін · 13 сұрақ',
+      label: L('Секция 2', '2-бөлім', 'Section 2', 'Abschnitt 2'),
+      desc: L('Средний текст · 13 вопросов', 'Орташа мәтін · 13 сұрақ', 'Medium text · 13 questions', 'Mittlerer Text · 13 Fragen'),
       icon: '📰'
     },
     3: {
-      label: language !== 'kk' ? 'Секция 3' : '3-бөлім',
-      desc: language !== 'kk' ? 'Сложный текст · 13 вопросов' : 'Қиын мәтін · 13 сұрақ',
+      label: L('Секция 3', '3-бөлім', 'Section 3', 'Abschnitt 3'),
+      desc: L('Сложный текст · 13 вопросов', 'Қиын мәтін · 13 сұрақ', 'Difficult text · 13 questions', 'Schwerer Text · 13 Fragen'),
       icon: '🎓'
     }
   };
@@ -112,14 +114,14 @@ const ReadingPractice: React.FC = () => {
             <span className="text-5xl md:text-6xl mb-6 block">📖</span>
             <h2 className="text-3xl md:text-4xl font-black mb-3">Reading Practice</h2>
             <p className="text-slate-500 text-sm md:text-base opacity-70">
-              {language !== 'kk' ? 'Выберите параметры вашего следующего текста' : 'Келесі мәтіннің параметрлерін таңдаңыз'}
+              {L('Выберите параметры вашего следующего текста', 'Келесі мәтіннің параметрлерін таңдаңыз', 'Choose the settings for your next text', 'Wähle die Einstellungen für deinen nächsten Text')}
             </p>
           </div>
 
           <div className="space-y-8">
             <section>
               <h4 className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 mb-4 ml-2">
-                {language !== 'kk' ? 'ВЫБЕРИТЕ СЕКЦИЮ' : 'БӨЛІМДІ ТАҢДАҢЫЗ'}
+                {L('ВЫБЕРИТЕ СЕКЦИЮ', 'БӨЛІМДІ ТАҢДАҢЫЗ', 'CHOOSE A SECTION', 'ABSCHNITT WÄHLEN')}
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {([1, 2, 3] as const).map(num => {
@@ -144,7 +146,7 @@ const ReadingPractice: React.FC = () => {
                 })}
               </div>
               <p className="text-center text-[11px] opacity-40 mt-4 font-bold">
-                {language !== 'kk' ? 'Полный тест IELTS Reading = 3 секции · 40 вопросов' : 'Толық IELTS Reading тесті = 3 бөлім · 40 сұрақ'}
+                {L('Полный тест IELTS Reading = 3 секции · 40 вопросов', 'Толық IELTS Reading тесті = 3 бөлім · 40 сұрақ', 'Full IELTS Reading test = 3 sections · 40 questions', 'Vollständiger IELTS-Reading-Test = 3 Abschnitte · 40 Fragen')}
               </p>
             </section>
 
@@ -152,7 +154,7 @@ const ReadingPractice: React.FC = () => {
               onClick={startTask}
               className="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-xl hover:bg-blue-700 transition-all shadow-xl shadow-blue-900/20 active:scale-95 flex items-center justify-center gap-3 mt-4"
             >
-              {language !== 'kk' ? 'Начать тест 🚀' : 'Тесті бастау 🚀'}
+              {L('Начать тест 🚀', 'Тесті бастау 🚀', 'Start test 🚀', 'Test starten 🚀')}
             </button>
           </div>
         </motion.div>
@@ -165,7 +167,7 @@ const ReadingPractice: React.FC = () => {
       <div className="min-h-screen flex flex-col items-center justify-center p-10 text-center">
         <motion.div animate={{ rotate: 360 }} transition={{ duration: 2, repeat: Infinity, ease: "linear" }} className="text-6xl mb-8">❄️</motion.div>
         <h2 className="text-2xl md:text-3xl font-black">
-          {language !== 'kk' ? `Генерируем текст секции ${section}...` : `${section}-бөлім мәтіні жасалуда...`}
+          {L(`Генерируем текст секции ${section}...`, `${section}-бөлім мәтіні жасалуда...`, `Generating section ${section} text...`, `Text für Abschnitt ${section} wird erstellt...`)}
         </h2>
         <p className="mt-4 opacity-50 font-bold uppercase tracking-widest text-[10px]">AI-Powered Reading Module</p>
       </div>
@@ -179,12 +181,12 @@ const ReadingPractice: React.FC = () => {
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
           <button onClick={() => setShowConfig(true)} className="text-slate-500 hover:text-blue-500 transition-colors flex items-center gap-2 text-xs md:text-sm font-black uppercase tracking-widest">
-            <span>←</span> {language !== 'kk' ? 'Настройки' : 'Баптаулар'}
+            <span>←</span> {L('Настройки', 'Баптаулар', 'Settings', 'Einstellungen')}
           </button>
           <div className="flex items-center gap-4">
              <div className={`flex rounded-xl overflow-hidden border ${theme === 'dark' ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white shadow-sm'}`}>
-                <button onClick={applyTextHighlight} title={language !== 'kk' ? 'Выделить выбранный текст' : 'Таңдалған мәтінді белгілеу'} className="px-3 py-2 hover:bg-yellow-400 hover:text-black transition-colors border-r border-inherit text-sm">🖍️</button>
-                <button onClick={clearTextHighlight} title={language !== 'kk' ? 'Убрать выделение' : 'Белгілеуді өшіру'} className="px-3 py-2 hover:bg-red-500 hover:text-white transition-colors border-r border-inherit text-sm">✕</button>
+                <button onClick={applyTextHighlight} title={L('Выделить выбранный текст', 'Таңдалған мәтінді белгілеу', 'Highlight selected text', 'Markierten Text hervorheben')} className="px-3 py-2 hover:bg-yellow-400 hover:text-black transition-colors border-r border-inherit text-sm">🖍️</button>
+                <button onClick={clearTextHighlight} title={L('Убрать выделение', 'Белгілеуді өшіру', 'Remove highlight', 'Markierung entfernen')} className="px-3 py-2 hover:bg-red-500 hover:text-white transition-colors border-r border-inherit text-sm">✕</button>
                 <button onClick={() => setFontSize(Math.max(14, fontSize - 2))} className="px-4 py-2 hover:bg-blue-500 hover:text-white transition-colors border-r border-inherit font-bold">A-</button>
                 <button onClick={() => setFontSize(Math.min(32, fontSize + 2))} className="px-4 py-2 hover:bg-blue-500 hover:text-white transition-colors font-bold">A+</button>
              </div>
@@ -224,7 +226,7 @@ const ReadingPractice: React.FC = () => {
                     disabled={isSubmitted}
                     value={answers[q.id] || ''}
                     onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-                    placeholder={language !== 'kk' ? 'Впишите слово(а)...' : 'Сөзді(дерді) жазыңыз...'}
+                    placeholder={L('Впишите слово(а)...', 'Сөзді(дерді) жазыңыз...', 'Type the word(s)...', 'Wort/Wörter eingeben...')}
                     className={`w-full p-4 md:p-5 rounded-2xl border-2 text-sm font-bold outline-none transition-all ${isSubmitted ? (isCorrect(q) ? 'border-green-500 bg-green-500/10' : 'border-red-500 bg-red-500/10') : 'border-slate-500/20 bg-slate-500/5'}`}
                   />
                 ) : (
@@ -239,18 +241,18 @@ const ReadingPractice: React.FC = () => {
                 )}
                 {isSubmitted && !isCorrect(q) && (
                   <p className="mt-4 text-[10px] font-black text-green-500 uppercase tracking-widest border-t border-green-500/20 pt-4">
-                    {language !== 'kk' ? 'Правильный ответ' : 'Дұрыс жауап'}: {q.correctAnswer}
+                    {L('Правильный ответ', 'Дұрыс жауап', 'Correct answer', 'Richtige Antwort')}: {q.correctAnswer}
                   </p>
                 )}
               </div>
             ))}
             {!isSubmitted ? (
               <button onClick={checkAnswers} disabled={Object.keys(answers).length < task.questions.length} className="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-xl shadow-2xl shadow-blue-900/20 disabled:opacity-20 transition-all hover:bg-blue-700 active:scale-95">
-                {language !== 'kk' ? 'Проверить ответы 🚀' : 'Жауаптарды тексеру 🚀'}
+                {L('Проверить ответы 🚀', 'Жауаптарды тексеру 🚀', 'Check answers 🚀', 'Antworten prüfen 🚀')}
               </button>
             ) : (
               <button onClick={() => setShowConfig(true)} className="w-full bg-slate-800 text-white py-5 rounded-2xl font-black text-xl shadow-xl hover:bg-slate-700 transition-all">
-                {language !== 'kk' ? 'Новая практика 🔄' : 'Жаңа жаттығу 🔄'}
+                {L('Новая практика 🔄', 'Жаңа жаттығу 🔄', 'New practice 🔄', 'Neue Übung 🔄')}
               </button>
             )}
             
@@ -258,17 +260,17 @@ const ReadingPractice: React.FC = () => {
               {isSubmitted && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`p-8 md:p-10 rounded-3xl md:rounded-[3rem] border-2 ${theme === 'dark' ? 'bg-[#1e293b] border-blue-500/30' : 'bg-blue-50 border-blue-200 shadow-xl shadow-blue-500/5'}`}>
                   <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-2xl font-black">{language !== 'kk' ? 'Результат' : 'Нәтиже'}: {score}/{task.questions.length}</h3>
+                    <h3 className="text-2xl font-black">{L('Результат', 'Нәтиже', 'Result', 'Ergebnis')}: {score}/{task.questions.length}</h3>
                     <span className="text-3xl">🤖</span>
                   </div>
                   <div className="text-sm md:text-base leading-relaxed opacity-80 font-medium">
                     {analysisLoading ? (
                       <div className="flex items-center gap-3">
                         <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                        {language !== 'kk' ? 'AI анализирует ваши ошибки...' : 'AI сіздің қателеріңізді талдауда...'}
+                        {L('AI анализирует ваши ошибки...', 'AI сіздің қателеріңізді талдауда...', 'AI is analysing your mistakes...', 'KI analysiert deine Fehler...')}
                       </div>
                     ) : (
-                      aiFeedback || (language !== 'kk' ? "Продолжайте тренировки!" : "Жаттығуды жалғастырыңыз!")
+                      aiFeedback || L("Продолжайте тренировки!", "Жаттығуды жалғастырыңыз!", "Keep practising!", "Weiter üben!")
                     )}
                   </div>
                 </motion.div>

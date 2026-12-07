@@ -1,6 +1,7 @@
 
 import { GoogleGenAI, Type, Modality } from "@google/genai";
 import { WritingFeedback, ReadingTask, VocabItem, SpeakingCard, ListeningTask } from "../types";
+import { FALLBACK_I18N } from "./fallbackI18n";
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
@@ -267,9 +268,19 @@ const FALLBACK_GRAMMAR: Record<string, any[]> = {
 
 const pickFallback = <T,>(map: Record<string, T[]>, key: string): T[] => map[key] || map[Object.keys(map)[0]];
 
-export const generateVocabTopic = async (topic: string): Promise<VocabItem[]> => {
+const localizeFallback = <T extends { explanation: string }>(items: T[], kind: 'v' | 'g', topic: string, lang: string): T[] => {
+  const code = { Russian: 'ru', Kazakh: 'kk', English: 'en', German: 'de' }[lang] || 'ru';
+  if (code === 'ru') return items;
+  const tr = code === 'en' ? 'en' : code === 'kk' ? 'kk' : 'de';
+  return items.map((it, i) => {
+    const t = FALLBACK_I18N[`${kind}:${topic}:${i}`];
+    return t ? { ...it, explanation: t[tr as 'en' | 'kk' | 'de'] || it.explanation } : it;
+  });
+};
+
+export const generateVocabTopic = async (topic: string, lang: string = 'Russian'): Promise<VocabItem[]> => {
   try {
-    const prompt = `Generate 20 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in Russian and short examples. Vary difficulty from B2 to C1. JSON format.`;
+    const prompt = `Generate 20 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in ${lang} and short examples in English. Vary difficulty from B2 to C1. JSON format.`;
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
         model: "gemini-3.8-flash",
@@ -297,12 +308,12 @@ export const generateVocabTopic = async (topic: string): Promise<VocabItem[]> =>
   } catch (e) {
     console.warn('Vocab API failed, using fallback:', e);
   }
-  return pickFallback(FALLBACK_VOCAB, topic);
+  return localizeFallback(pickFallback(FALLBACK_VOCAB, topic), 'v', topic, lang);
 };
 
-export const generateGrammarTopic = async (topic: string): Promise<any[]> => {
+export const generateGrammarTopic = async (topic: string, lang: string = 'Russian'): Promise<any[]> => {
   try {
-    const prompt = `Explain IELTS Grammar topic: "${topic}". Provide 3 key rules with examples. JSON format.`;
+    const prompt = `Explain IELTS Grammar topic: "${topic}". Provide 3 key rules. Write rule titles in English, explanations in ${lang}, examples in English. JSON format.`;
     const response = await makeAPICallWithRetry(
       () => ai.models.generateContent({
         model: "gemini-3.8-flash",
@@ -330,7 +341,7 @@ export const generateGrammarTopic = async (topic: string): Promise<any[]> => {
   } catch (e) {
     console.warn('Grammar API failed, using fallback:', e);
   }
-  return pickFallback(FALLBACK_GRAMMAR, topic);
+  return localizeFallback(pickFallback(FALLBACK_GRAMMAR, topic), 'g', topic, lang);
 };
 
 export const generateWritingTopic = async (taskType: string): Promise<any> => {
@@ -345,14 +356,22 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
     - For line/bar: xLabels (4-6 time periods or categories), series (1-3 items {name, values} with same length as xLabels, realistic numbers)
     - For pie: pieData (3-5 items {name, value} percentages summing to ~100)
     - For table: columns (3-5 column headers) and rows (4-7 rows of cells)
-    Data must be internally consistent and realistic.`;
+    IMPORTANT: fill ALL fields relevant to the chosen chartType. Data must be internally consistent and realistic.`;
 
-    try {
-      const response = await makeAPICallWithRetry(
-        () => ai.models.generateContent({
-          model: "gemini-3.8-flash",
-          contents: prompt,
-          config: {
+    const isValidChart = (p: any) => {
+      if (!p || !p.chartType) return false;
+      if (p.chartType === 'pie') return Array.isArray(p.pieData) && p.pieData.length >= 3;
+      if (p.chartType === 'table') return Array.isArray(p.columns) && p.columns.length >= 2 && Array.isArray(p.rows) && p.rows.length >= 3;
+      return Array.isArray(p.xLabels) && p.xLabels.length >= 4 && Array.isArray(p.series) && p.series.length >= 1 && p.series.every((s: any) => Array.isArray(s.values) && s.values.length === p.xLabels.length);
+    };
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await makeAPICallWithRetry(
+          () => ai.models.generateContent({
+            model: "gemini-3.8-flash",
+            contents: prompt + (attempt ? ' Return complete data for ALL fields of the chosen chartType.' : ''),
+            config: {
             responseMimeType: "application/json",
             responseSchema: {
               type: Type.OBJECT,
@@ -393,9 +412,10 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
         'writing-topic-task1'
       );
       const parsed = JSON.parse(response.text);
-      if (parsed && parsed.chartType) return parsed;
-    } catch (error: any) {
-      console.error('Task 1 topic generation error:', error);
+      if (isValidChart(parsed)) return parsed;
+      } catch (error: any) {
+        console.error('Task 1 topic generation error:', error);
+      }
     }
     return {
       title: 'Visitor numbers to three London museums',
@@ -445,16 +465,16 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
   }
 };
 
-export const getWritingFeedback = async (essay: string, task: string): Promise<WritingFeedback> => {
+export const getWritingFeedback = async (essay: string, task: string, lang: string = 'Russian'): Promise<WritingFeedback> => {
   const prompt = `Act as an expert IELTS examiner and Anti-Template Detector. 
   Evaluate this ${task} essay:
   "${essay}"
   
   Special requirement: Detect memorized phrases and templates. If the student uses too many "IELTS phrases" that sound robotic, explain that this will lower the score for Lexical Resource.
 
-  CRITICAL: In the corrections array, list AT LEAST 6 concrete mistakes the student actually made in THIS essay (grammar, vocabulary, spelling, punctuation, word order, unnatural phrasing). For each: 'original' = exact wrong fragment copied from the essay, 'suggested' = corrected version, 'explanation' = short Russian explanation of the rule. Do not invent generic examples — only real errors from the text.
-  
-  Return a strictly formatted JSON. Detailed feedback in Russian.`;
+  CRITICAL: In the corrections array, list AT LEAST 6 concrete mistakes the student actually made in THIS essay (grammar, vocabulary, spelling, punctuation, word order, unnatural phrasing). For each: 'original' = exact wrong fragment copied from the essay, 'suggested' = corrected version, 'explanation' = short explanation of the rule in ${lang}. Do not invent generic examples — only real errors from the text.
+
+  Return a strictly formatted JSON. Detailed feedback in ${lang}.`;
 
   try {
     const response = await makeAPICallWithRetry(
@@ -530,13 +550,14 @@ export const getWritingFeedback = async (essay: string, task: string): Promise<W
       return JSON.parse(response.text);
     } catch (fallbackError: any) {
       console.error('Both models failed:', fallbackError);
+      const fbText = { Russian: 'API временно недоступен. Попробуйте позже.', Kazakh: 'API уақытша қолжетімсіз. Кейінірек қайталап көріңіз.', English: 'API is temporarily unavailable. Please try again later.', German: 'API ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.' }[lang] || 'API временно недоступен. Попробуйте позже.';
       return {
         bandScore: 6.0,
-        overallComments: "API временно недоступен. Попробуйте позже.",
-        taskResponse: "Не удалось оценить из-за технических проблем.",
-        coherenceAndCohesion: "Не удалось оценить из-за технических проблем.",
-        lexicalResource: "Не удалось оценить из-за технических проблем.",
-        grammaticalRangeAndAccuracy: "Не удалось оценить из-за технических проблем.",
+        overallComments: fbText,
+        taskResponse: fbText,
+        coherenceAndCohesion: fbText,
+        lexicalResource: fbText,
+        grammaticalRangeAndAccuracy: fbText,
         corrections: []
       };
     }
@@ -820,19 +841,19 @@ const getFallbackSpeakingCard = (): SpeakingCard => {
   return FALLBACK_CARDS[idx];
 };
 
-export const askIELTSBuddy = async (message: string): Promise<string> => {
+export const askIELTSBuddy = async (message: string, lang: string = 'Russian'): Promise<string> => {
   const response = await ai.models.generateContent({
     model: 'gemini-3.8-flash',
     contents: message,
-    config: { systemInstruction: 'You are IELTS Buddy. Speak Russian/Kazakh.' },
+    config: { systemInstruction: `You are IELTS Buddy. Always reply in ${lang}.` },
   });
   return response.text;
 };
 
-export const getReadingAnalysis = async (score: number, total: number, passage: string, errors: any[]): Promise<string> => {
+export const getReadingAnalysis = async (score: number, total: number, passage: string, errors: any[], lang: string = 'Russian'): Promise<string> => {
   const response = await ai.models.generateContent({
     model: 'gemini-3.8-flash',
-    contents: `Analyze reading score ${score}/${total}. Explain errors in Russian.`,
+    contents: `Analyze reading score ${score}/${total}. Explain errors in ${lang}.`,
   });
   return response.text;
 };

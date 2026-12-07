@@ -3,34 +3,36 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { tr } from '../utils/i18n';
 
 const Features: React.FC = () => {
-  const { theme } = useApp();
+  const { theme, language } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
 
   const features = [
     {
       title: "AI Speaking Examiner",
       icon: "🎙️",
-      description: "Первый в мире AI-экзаменатор на базе Gemini Live API. Распознает речь в реальном времени, поддерживает естественный диалог и дает мгновенный фидбек по Part 1, 2 и 3.",
-      highlights: ["Естественные паузы", "Анализ произношения", "Подсказки слов"]
+      description: L("Первый в мире AI-экзаменатор на базе Gemini Live API. Распознает речь в реальном времени, поддерживает естественный диалог и дает мгновенный фидбек по Part 1, 2 и 3.", "Әлемдегі алғашқы Gemini Live API негізіндегі AI-экзаменатор. Сөйлеуді нақты уақытта таниды, табиғи диалогты қолдайды және Part 1, 2, 3 бойынша лезде кері байланыс береді.", "The world's first AI examiner powered by the Gemini Live API. It recognises speech in real time, supports natural dialogue and gives instant feedback on Parts 1, 2 and 3.", "Der weltweit erste KI-Prüfer auf Basis der Gemini Live API. Erkennt Sprache in Echtzeit, unterstützt natürlichen Dialog und gibt sofortiges Feedback zu den Teilen 1, 2 und 3."),
+      highlights: [L("Естественные паузы","Табиғи кідірістер","Natural pauses","Natürliche Pausen"), L("Анализ произношения","Айтылымды талдау","Pronunciation analysis","Ausspracheanalyse"), L("Подсказки слов","Сөз меңзеулері","Word hints","Worthinweise")]
     },
     {
       title: "Writing Analysis",
       icon: "🖋️",
-      description: "Наш алгоритм анализирует эссе по официальным критериям IELTS: Task Response, Cohesion, Vocabulary и Grammar. Вы получаете примерный Band Score за секунды.",
-      highlights: ["Band Score Prediction", "Исправление грамматики", "Варианты перефразирования"]
+      description: L("Наш алгоритм анализирует эссе по официальным критериям IELTS: Task Response, Cohesion, Vocabulary и Grammar. Вы получаете примерный Band Score за секунды.", "Біздің алгоритм эссені IELTS ресми критерийлері бойынша талдайды: Task Response, Cohesion, Vocabulary және Grammar. Сіз бірнеше секунд ішінде шамамен Band Score аласыз.", "Our algorithm analyses your essay against official IELTS criteria: Task Response, Cohesion, Vocabulary and Grammar. You get an estimated Band Score in seconds.", "Unser Algorithmus analysiert deinen Aufsatz nach offiziellen IELTS-Kriterien: Task Response, Kohärenz, Wortschatz und Grammatik. Du erhältst in Sekunden einen geschätzten Band Score."),
+      highlights: ["Band Score Prediction", L("Исправление грамматики","Грамматиканы түзету","Grammar correction","Grammatikkorrektur"), L("Варианты перефразирования","Парафраз нұсқалары","Paraphrasing options","Paraphrasierungsoptionen")]
     },
     {
       title: "Smart Reading (Скоро)",
       icon: "📖",
-      description: "Адаптивные тексты, которые подстраиваются под ваш уровень. Если вы ошибаетесь, AI объясняет, почему правильный ответ именно такой, основываясь на контексте.",
-      highlights: ["Поиск синонимов", "Объяснение логики", "Таймер экзамена"]
+      description: L("Адаптивные тексты, которые подстраиваются под ваш уровень. Если вы ошибаетесь, AI объясняет, почему правильный ответ именно такой, основываясь на контексте.", "Деңгейіңізге бейімделетін мәтіндер. Қате болсаңыз, AI контекстке сүйене отырып, дұрыс жауап неге осындай екенін түсіндіреді.", "Adaptive texts that adjust to your level. If you make a mistake, AI explains why the correct answer is what it is, based on context.", "Adaptive Texte, die sich deinem Niveau anpassen. Wenn du einen Fehler machst, erklärt die KI anhand des Kontexts, warum die richtige Antwort so ist."),
+      highlights: [L("Поиск синонимов","Синонимдерді іздеу","Synonym search","Synonymsuche"), L("Объяснение логики","Логиканы түсіндіру","Logic explanation","Logikerklärung"), L("Таймер экзамена","Емтихан таймері","Exam timer","Prüfungsuhr")]
     },
     {
       title: "Listening Lab (Скоро)",
       icon: "🎧",
-      description: "Генерация уникальных аудио-заданий с разными акцентами (британский, австралийский, американский). AI проверяет ваши ответы и указывает на ловушки в вопросах.",
-      highlights: ["Разные акценты", "Транскрипция", "Разбор ошибок"]
+      description: L("Генерация уникальных аудио-заданий с разными акцентами (британский, австралийский, американский). AI проверяет ваши ответы и указывает на ловушки в вопросах.", "Әртүрлі акценттермен (британдық, австралиялық, американдық) бірегей аудио тапсырмаларды жасау. AI жауаптарыңызды тексеріп, сұрақтардағы тұзақтарды көрсетеді.", "Generation of unique audio tasks with different accents (British, Australian, American). AI checks your answers and points out traps in the questions.", "Erstellung einzigartiger Audio-Aufgaben mit verschiedenen Akzenten (britisch, australisch, amerikanisch). Die KI prüft deine Antworten und weist auf Fallen in den Fragen hin."),
+      highlights: [L("Разные акценты","Әртүрлі акценттер","Different accents","Verschiedene Akzente"), L("Транскрипция","Транскрипция","Transcription","Transkription"), L("Разбор ошибок","Қателерді талдау","Error analysis","Fehleranalyse")]
     }
   ];
 
@@ -42,10 +44,10 @@ const Features: React.FC = () => {
         className="text-center mb-20"
       >
         <h1 className={`text-4xl md:text-6xl font-black mb-6 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-          Возможности <span className="gradient-text">IELTS AI Prep</span>
+          {L('Возможности', 'Мүмкіндіктер', 'Features', 'Funktionen')} <span className="gradient-text">IELTS AI Prep</span>
         </h1>
         <p className="text-xl opacity-60 max-w-3xl mx-auto">
-          Мы объединили последние достижения в области LLM (Large Language Models) с требованиями экзамена IELTS, чтобы создать идеальный тренажер.
+          {L('Мы объединили последние достижения в области LLM (Large Language Models) с требованиями экзамена IELTS, чтобы создать идеальный тренажер.', 'Біз LLM (Large Language Models) саласындағы соңғы жетістіктерді IELTS емтиханы талаптарымен біріктіріп, тамаша жаттығу жасадык.', 'We combined the latest advances in LLMs (Large Language Models) with IELTS exam requirements to create the perfect trainer.', 'Wir haben die neuesten Fortschritte bei LLMs (Large Language Models) mit den Anforderungen der IELTS-Prüfung kombiniert, um den perfekten Trainer zu schaffen.')}
         </p>
       </motion.div>
 
@@ -83,13 +85,13 @@ const Features: React.FC = () => {
         whileInView={{ opacity: 1 }}
         className="mt-24 p-12 rounded-[3rem] bg-gradient-to-r from-blue-600 to-purple-600 text-white text-center shadow-2xl"
       >
-        <h2 className="text-3xl font-black mb-6">Готовы поднять свой Band Score?</h2>
-        <p className="text-lg opacity-90 mb-10 max-w-2xl mx-auto">Присоединяйтесь к тысячам студентов, которые уже используют AI для подготовки. С Новым Годом — к новым вершинам!</p>
+        <h2 className="text-3xl font-black mb-6">{L('Готовы поднять свой Band Score?', 'Band Score-ыңызды арттыруға дайынсыз ба?', 'Ready to raise your Band Score?', 'Bereit, deinen Band Score zu steigern?')}</h2>
+        <p className="text-lg opacity-90 mb-10 max-w-2xl mx-auto">{L('Присоединяйтесь к тысячам студентов, которые уже используют AI для подготовки. С Новым Годом — к новым вершинам!', 'Дайындыққа AI пайдаланатын мыңдаған студентке қосылыңыз. Жаңа жылмен — жаңа асуларға!', 'Join thousands of students already using AI to prepare. Happy New Year — to new heights!', 'Schließe dich Tausenden von Studierenden an, die bereits KI zum Lernen nutzen. Frohes neues Jahr — zu neuen Höhen!')}</p>
         <Link 
           to="/practice-hub"
           className="inline-block bg-white text-blue-600 px-10 py-4 rounded-2xl font-black hover:scale-105 transition-transform active:scale-95"
         >
-          Начать бесплатно 🎄
+          {L('Начать бесплатно 🎄', 'Тегін бастау 🎄', 'Start for free 🎄', 'Kostenlos starten 🎄')}
         </Link>
       </motion.div>
     </div>

@@ -6,9 +6,11 @@ import { createLiveSpeakingSession, generateSpeakingCard, getSpeakingCategories,
 import { decode, decodeAudioData, createBlob } from '../services/audioUtils';
 import { TranscriptionItem, SpeakingCard } from '../types';
 import { useApp } from '../context/AppContext';
+import { tr } from '../utils/i18n';
 
 const SpeakingLab: React.FC = () => {
   const { theme, language } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [transcriptions, setTranscriptions] = useState<TranscriptionItem[]>([]);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -114,17 +116,17 @@ const SpeakingLab: React.FC = () => {
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <Link to="/practice-hub" className="text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-2 mb-4 text-xs">
-              <span>←</span> {language !== 'kk' ? 'Назад в хаб' : 'Хабқа оралу'}
+              <span>←</span> {L('Назад в хаб', 'Хабқа оралу', 'Back to hub', 'Zurück zum Hub')}
             </Link>
             <h2 className={`text-4xl font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>Speaking Lab</h2>
           </div>
           <div className="flex items-center gap-3">
             <button onClick={handleGenerateCard} disabled={isGeneratingCard} className={`px-6 py-4 rounded-xl font-black text-sm border transition-all ${theme === 'dark' ? 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-white border-slate-200'}`}>
-              {isGeneratingCard ? '...' : (language !== 'kk' ? 'Новая карточка 🃏' : 'Жаңа карточка 🃏')}
+              {isGeneratingCard ? '...' : L('Новая карточка 🃏', 'Жаңа карточка 🃏', 'New card 🃏', 'Neue Karte 🃏')}
             </button>
             {!isSessionActive ? (
               <button onClick={startSession} className="bg-[#0096d1] text-white px-8 py-4 rounded-xl font-bold hover:bg-blue-600 transition-all">
-                {language !== 'kk' ? 'Начать интервью 🎙️' : 'Интервью бастау 🎙️'}
+                {L('Начать интервью 🎙️', 'Интервью бастау 🎙️', 'Start interview 🎙️', 'Interview starten 🎙️')}
               </button>
             ) : (
               <button onClick={handleStopSession} className="bg-red-500 text-white px-8 py-4 rounded-xl font-bold">🛑</button>
@@ -141,7 +143,7 @@ const SpeakingLab: React.FC = () => {
                   {t.type === 'ai' && (
                     <div className={`mt-2 pt-2 border-t ${theme === 'dark' ? 'border-slate-700' : 'border-slate-300'}`}>
                       <div className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                        <strong>AI говорит:</strong> {t.text}
+                        <strong>{L('AI говорит:', 'AI айтады:', 'AI says:', 'KI sagt:')}</strong> {t.text}
                       </div>
                     </div>
                   )}
@@ -169,7 +171,7 @@ const SpeakingLab: React.FC = () => {
                 </div>
 
                 <div className="mb-8 pb-8 border-b border-slate-500/10">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-blue-500 mb-2">Category: {cueCard.category}</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-blue-500 mb-2">{L('Категория', 'Санат', 'Category', 'Kategorie')}: {cueCard.category}</p>
                   <h3 className={`text-2xl font-black uppercase tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{cueCard.topic}</h3>
                 </div>
 
@@ -186,8 +188,8 @@ const SpeakingLab: React.FC = () => {
                 <div className="mt-12 p-5 rounded-2xl bg-blue-600/5 border border-blue-500/10 flex items-center gap-4">
                   <span className="text-2xl">⏳</span>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Preparation Time</p>
-                    <p className="text-sm font-bold">1 Minute</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">{L('Время на подготовку', 'Дайындық уақыты', 'Preparation Time', 'Vorbereitungszeit')}</p>
+                    <p className="text-sm font-bold">{L('1 минута', '1 минут', '1 Minute', '1 Minute')}</p>
                   </div>
                 </div>
               </div>
@@ -195,7 +197,7 @@ const SpeakingLab: React.FC = () => {
           ) : (
             <div className={`w-full p-10 text-center rounded-[2.5rem] border-2 border-dashed ${theme === 'dark' ? 'border-slate-800' : 'border-slate-200'} opacity-30`}>
               <p className="text-4xl mb-6">🃏</p>
-              <p className="font-bold">Нажмите «Генерация карточки», чтобы начать практику Part 2</p>
+              <p className="font-bold">{L('Нажмите «Генерация карточки», чтобы начать практику Part 2', 'Part 2 практикасын бастау үшін «Карточка жасау» батырмасын басыңыз', 'Press "New card" to start Part 2 practice', 'Drücke "Neue Karte", um die Part-2-Übung zu starten')}</p>
             </div>
           )}
         </AnimatePresence>

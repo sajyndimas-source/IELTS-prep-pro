@@ -5,9 +5,11 @@ import Task1Chart from '../components/Task1Chart';
 import { WritingFeedback } from '../types';
 import { useApp } from '../context/AppContext';
 import { motion, AnimatePresence } from 'framer-motion';
+import { tr, langName } from '../utils/i18n';
 
 const WritingCoach: React.FC = () => {
   const { theme, language } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [essay, setEssay] = useState('');
   const [task, setTask] = useState('Task 2');
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
@@ -17,13 +19,13 @@ const WritingCoach: React.FC = () => {
 
   const handleSubmit = async () => {
     if (essay.trim().length < 30) {
-      alert("Эссе слишком короткое для анализа. Пожалуйста, напишите больше.");
+      alert(L('Эссе слишком короткое для анализа. Пожалуйста, напишите больше.', 'Талдау үшін эссе тым қысқа. Көбірек жазыңыз.', 'The essay is too short for analysis. Please write more.', 'Der Aufsatz ist zu kurz für die Analyse. Bitte schreibe mehr.'));
       return;
     }
     setLoading(true);
     setFeedback(null);
     try {
-      const result = await getWritingFeedback(essay, task);
+      const result = await getWritingFeedback(essay, task, langName(language));
       setFeedback(result);
       if (window.innerWidth < 1024) {
         setTimeout(() => {
@@ -32,7 +34,7 @@ const WritingCoach: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      alert("Не удалось проанализировать эссе. Попробуйте еще раз или проверьте интернет.");
+      alert(L('Не удалось проанализировать эссе. Попробуйте еще раз или проверьте интернет.', 'Эссені талдау мүмкін болмады. Қайталап көріңіз немесе интернетті тексеріңіз.', 'Failed to analyse the essay. Please try again or check your internet.', 'Aufsatz konnte nicht analysiert werden. Bitte erneut versuchen oder Internet prüfen.'));
     } finally {
       setLoading(false);
     }
@@ -47,7 +49,7 @@ const WritingCoach: React.FC = () => {
       setTopic(newTopic);
     } catch (e) {
       console.error(e);
-      setTopic({ title: "Ошибка", prompt: "Не удалось получить тему. Нажмите кнопку еще раз." });
+      setTopic({ title: L('Ошибка', 'Қате', 'Error', 'Fehler'), prompt: L('Не удалось получить тему. Нажмите кнопку еще раз.', 'Тақырып алу мүмкін болмады. Батырманы қайта басыңыз.', 'Failed to get a topic. Press the button again.', 'Thema konnte nicht geladen werden. Drücke den Button erneut.') });
     } finally {
       setIsGeneratingTopic(false);
     }
@@ -60,7 +62,7 @@ const WritingCoach: React.FC = () => {
       <header className="mb-8 md:mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
           <h2 className={`text-3xl md:text-4xl font-black tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>Writing Coach</h2>
-          <p className="text-slate-400 mt-2 text-sm md:text-lg">Оценка вашего эссе по критериям IELTS</p>
+          <p className="text-slate-400 mt-2 text-sm md:text-lg">{L('Оценка вашего эссе по критериям IELTS', 'Эссеңізді IELTS критерийлері бойынша бағалау', 'Your essay scored against IELTS criteria', 'Dein Aufsatz wird nach IELTS-Kriterien bewertet')}</p>
         </div>
         <div className={`flex rounded-xl border p-1.5 self-start shadow-inner ${theme === 'dark' ? 'bg-[#1e293b] border-slate-700' : 'bg-slate-100 border-slate-200'}`}>
           <button 
@@ -81,14 +83,14 @@ const WritingCoach: React.FC = () => {
       <div className={`mb-8 p-6 md:p-10 rounded-2xl md:rounded-[3rem] border ${theme === 'dark' ? 'bg-[#1e293b]/30 border-slate-800' : 'bg-white border-slate-200'} shadow-sm`}>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
           <h3 className="text-lg md:text-xl font-bold flex items-center gap-3">
-            <span className="text-blue-500">📄</span> {task}: {topic?.title || (isGeneratingTopic ? 'Загрузка...' : 'Задание')}
+            <span className="text-blue-500">📄</span> {task}: {topic?.title || (isGeneratingTopic ? L('Загрузка...', 'Жүктелуде...', 'Loading...', 'Wird geladen...') : L('Задание', 'Тапсырма', 'Task', 'Aufgabe'))}
           </h3>
           <button 
             onClick={handleGenerateTopic}
             disabled={isGeneratingTopic}
             className="text-[10px] md:text-sm font-black text-blue-500 hover:text-blue-400 flex items-center gap-2 disabled:opacity-50 uppercase tracking-widest whitespace-nowrap"
           >
-            {isGeneratingTopic ? 'Генерация...' : 'Получить тему ✨'}
+            {isGeneratingTopic ? L('Генерация...', 'Жасалуда...', 'Generating...', 'Wird erstellt...') : L('Получить тему ✨', 'Тақырып алу ✨', 'Get a topic ✨', 'Thema holen ✨')}
           </button>
         </div>
         <AnimatePresence mode="wait">
@@ -118,7 +120,7 @@ const WritingCoach: React.FC = () => {
             </motion.div>
           ) : !isGeneratingTopic && (
             <div key="topic-empty" className="py-6 md:py-10 text-center opacity-30">
-              <p className="italic text-sm">Нажмите кнопку выше, чтобы AI сгенерировал задание.</p>
+              <p className="italic text-sm">{L('Нажмите кнопку выше, чтобы AI сгенерировал задание.', 'AI тапсырма жасауы үшін жоғарыдағы батырманы басыңыз.', 'Press the button above to have AI generate a task.', 'Drücke den Button oben, damit die KI eine Aufgabe erstellt.')}</p>
             </div>
           )}
         </AnimatePresence>
@@ -136,7 +138,7 @@ const WritingCoach: React.FC = () => {
             <textarea
               value={essay}
               onChange={(e) => setEssay(e.target.value)}
-              placeholder={`Напишите ваше эссе здесь...`}
+              placeholder={L('Напишите ваше эссе здесь...', 'Эссеңізді осында жазыңыз...', 'Write your essay here...', 'Schreibe deinen Aufsatz hier...')}
               className={`w-full h-[400px] md:h-[550px] p-6 md:p-8 bg-transparent focus:outline-none resize-none leading-relaxed font-serif text-base md:text-lg ${theme === 'dark' ? 'text-slate-200' : 'text-slate-900'}`}
             />
           </div>
@@ -146,8 +148,8 @@ const WritingCoach: React.FC = () => {
             className="w-full bg-[#0096d1] text-white py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-base md:text-lg hover:bg-blue-600 transition-all disabled:opacity-50 flex items-center justify-center gap-3 shadow-xl"
           >
             {loading ? (
-              <><div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" /> Анализируем...</>
-            ) : 'Проверить эссе 🚀'}
+              <><div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" /> {L('Анализируем...', 'Талдаудамыз...', 'Analysing...', 'Analysiere...')}</>
+            ) : L('Проверить эссе 🚀', 'Эссені тексеру 🚀', 'Check essay 🚀', 'Aufsatz prüfen 🚀')}
           </button>
         </div>
 
@@ -162,8 +164,8 @@ const WritingCoach: React.FC = () => {
                 className={`border-2 border-dashed rounded-2xl md:rounded-[2.5rem] h-[300px] md:h-[650px] flex flex-col items-center justify-center text-center p-8 ${theme === 'dark' ? 'bg-[#1e293b]/50 border-slate-800' : 'bg-slate-50 border-slate-200'}`}
               >
                 <div className="w-16 h-16 md:w-24 md:h-24 bg-blue-500/10 rounded-2xl flex items-center justify-center text-3xl md:text-5xl mb-6 md:mb-8">📊</div>
-                <h4 className="text-xl md:text-2xl font-bold opacity-30 uppercase tracking-tighter">Ожидание эссе</h4>
-                <p className="opacity-30 mt-2 md:mt-4 max-w-xs text-xs md:text-base">Напишите текст и нажмите "Проверить", чтобы получить оценку.</p>
+                <h4 className="text-xl md:text-2xl font-bold opacity-30 uppercase tracking-tighter">{L('Ожидание эссе', 'Эссе күтілуде', 'Waiting for essay', 'Warte auf Aufsatz')}</h4>
+                <p className="opacity-30 mt-2 md:mt-4 max-w-xs text-xs md:text-base">{L('Напишите текст и нажмите "Проверить", чтобы получить оценку.', 'Мәтін жазыңыз және баға алу үшін "Тексеру" батырмасын басыңыз.', 'Write your text and press "Check" to get a score.', 'Schreibe deinen Text und drücke "Prüfen", um eine Bewertung zu erhalten.')}</p>
               </motion.div>
             )}
 
@@ -173,7 +175,7 @@ const WritingCoach: React.FC = () => {
                 className={`rounded-2xl md:rounded-[2.5rem] h-[400px] md:h-[650px] flex flex-col items-center justify-center p-8 ${theme === 'dark' ? 'bg-[#1e293b]/50 border-slate-800' : 'bg-slate-50 border-slate-200'}`}
               >
                 <div className="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin mb-6" />
-                <p className="font-bold opacity-50 text-center">Gemini изучает вашу работу... Это займет около 10-15 секунд.</p>
+                <p className="font-bold opacity-50 text-center">{L('Gemini изучает вашу работу... Это займет около 10-15 секунд.', 'Gemini сіздің жұмысыңызды талдайды... Бұл шамамен 10-15 секунд алады.', 'Gemini is reviewing your work... This takes about 10-15 seconds.', 'Gemini prüft deine Arbeit... Das dauert etwa 10-15 Sekunden.')}</p>
               </motion.div>
             )}
 
@@ -202,14 +204,14 @@ const WritingCoach: React.FC = () => {
                 {feedback.corrections && feedback.corrections.length > 0 && (
                   <div className={`rounded-2xl md:rounded-3xl border p-5 md:p-8 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
                     <h4 className="font-black text-sm md:text-base mb-5 flex items-center gap-2">
-                      <span>✏️</span> {language !== 'kk' ? 'Ваши ошибки и исправления' : 'Сіздің қателеріңіз бен түзетулер'} ({feedback.corrections.length})
+                      <span>✏️</span> {L('Ваши ошибки и исправления', 'Сіздің қателеріңіз бен түзетулер', 'Your mistakes and corrections', 'Deine Fehler und Korrekturen')} ({feedback.corrections.length})
                     </h4>
                     <div className="space-y-4">
                       {feedback.corrections.map((c, i) => (
                         <div key={i} className={`p-4 rounded-xl border ${theme === 'dark' ? 'bg-slate-900/60 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
                           <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-2">
                             <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest ${theme === 'dark' ? 'bg-red-500/20 text-red-400' : 'bg-red-100 text-red-600'}`}>
-                              {language !== 'kk' ? 'Было' : 'Болғаны'}
+                              {L('Было', 'Болғаны', 'Was', 'Vorher')}
                             </span>
                             <p className={`text-sm font-bold line-through decoration-red-400/70 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
                               {c.original}
@@ -217,7 +219,7 @@ const WritingCoach: React.FC = () => {
                           </div>
                           <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-2">
                             <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest ${theme === 'dark' ? 'bg-green-500/20 text-green-400' : 'bg-green-100 text-green-700'}`}>
-                              {language !== 'kk' ? 'Стало' : 'Болды'}
+                              {L('Стало', 'Болды', 'Now', 'Jetzt')}
                             </span>
                             <p className="text-sm font-bold text-green-500">
                               {c.suggested}

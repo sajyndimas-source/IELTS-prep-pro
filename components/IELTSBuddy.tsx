@@ -3,12 +3,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { askIELTSBuddy } from '../services/geminiService';
+import { tr, langName } from '../utils/i18n';
 
 const IELTSBuddy: React.FC = () => {
-  const { theme } = useApp();
+  const { theme, language } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<{role: 'user' | 'ai', text: string}[]>([
-    { role: 'ai', text: 'Хоу-хоу-хоу! 🎄 Я твой IELTS Buddy. Чем могу помочь с подготовкой сегодня?' }
+    { role: 'ai', text: L('Хоу-хоу-хоу! 🎄 Я твой IELTS Buddy. Чем могу помочь с подготовкой сегодня?', 'Хоу-хоу! 🎄 Мен сенің IELTS Buddy-ің. Бүгін дайндықта немен көмектесе аламын?', 'Ho-ho-ho! 🎄 I am your IELTS Buddy. How can I help with your prep today?', 'Ho-ho-ho! 🎄 Ich bin dein IELTS Buddy. Wie kann ich dir heute bei der Vorbereitung helfen?') }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,10 +30,10 @@ const IELTSBuddy: React.FC = () => {
     setLoading(true);
 
     try {
-      const aiResponse = await askIELTSBuddy(userMsg);
+      const aiResponse = await askIELTSBuddy(userMsg, langName(language));
       setMessages(prev => [...prev, { role: 'ai', text: aiResponse }]);
     } catch (err) {
-      setMessages(prev => [...prev, { role: 'ai', text: 'Ой, что-то пошло не так с интернетом у эльфов. Попробуй еще раз!' }]);
+      setMessages(prev => [...prev, { role: 'ai', text: L('Ой, что-то пошло не так с интернетом у эльфов. Попробуй еще раз!', 'Ой, эльфтер интернетінде ақау туындады. Қайталап көріңіз!', 'Oops, something went wrong with the elves\' internet. Try again!', 'Hoppla, bei den Elfen stimmt das Internet nicht. Versuch es nochmal!') }]);
     } finally {
       setLoading(false);
     }
@@ -51,8 +53,8 @@ const IELTSBuddy: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="text-2xl">🧝‍♂️</span>
                 <div>
-                  <h3 className="font-bold text-sm">IELTS Помощник</h3>
-                  <p className="text-[10px] opacity-80">Онлайн • Готов помочь</p>
+                  <h3 className="font-bold text-sm">{L('IELTS Помощник', 'IELTS Көмекші', 'IELTS Assistant', 'IELTS-Assistent')}</h3>
+                  <p className="text-[10px] opacity-80">{L('Онлайн • Готов помочь', 'Онлайн • Көмектесуге дайын', 'Online • Ready to help', 'Online • Bereit zu helfen')}</p>
                 </div>
               </div>
               <button onClick={() => setIsOpen(false)} className="hover:bg-white/20 p-1 rounded-lg">✕</button>
@@ -102,7 +104,7 @@ const IELTSBuddy: React.FC = () => {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                  placeholder="Задай вопрос..."
+                  placeholder={L('Задай вопрос...', 'Сұрақ қойыңыз...', 'Ask a question...', 'Stelle eine Frage...')}
                   className={`flex-1 px-4 py-2 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${theme === 'dark' ? 'bg-slate-900 text-white shadow-inner' : 'bg-slate-100 text-slate-900'}`}
                 />
                 <button 

@@ -3,9 +3,11 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { getWritingFeedback } from '../services/geminiService';
+import { tr } from '../utils/i18n';
 
 const WritingPractice: React.FC = () => {
-  const { theme } = useApp();
+  const { theme, language } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [essay, setEssay] = useState('');
   const [taskType, setTaskType] = useState<'task1' | 'task2'>('task2');
   
@@ -16,13 +18,13 @@ const WritingPractice: React.FC = () => {
     <div className={`min-h-screen pt-12 px-6 ${theme === 'dark' ? 'bg-[#1a202c]' : 'bg-slate-50'}`}>
       <div className="max-w-4xl mx-auto">
         <Link to="/practice-hub" className="text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-2 mb-8 text-sm">
-          <span>←</span> Назад на главную
+          <span>←</span> {L('Назад на главную', 'Басты бетке оралу', 'Back to home', 'Zurück zur Startseite')}
         </Link>
 
         <div className={`rounded-3xl shadow-2xl overflow-hidden mb-8 ${theme === 'dark' ? 'bg-[#2d3748]' : 'bg-white'}`}>
           <div className="p-10 border-b border-slate-700/50">
             <h1 className="text-3xl font-bold text-white mb-3">IELTS Writing Practice</h1>
-            <p className="text-slate-400 text-sm">Напишите эссе на заданную тему. AI оценит вашу работу по критериям IELTS и даст детальную обратную связь.</p>
+            <p className="text-slate-400 text-sm">{L('Напишите эссе на заданную тему. AI оценит вашу работу по критериям IELTS и даст детальную обратную связь.', 'Берілген тақырыпқа эссе жазыңыз. AI жұмысыңызды IELTS критерийлері бойынша бағалап, толық кері байланыс береді.', 'Write an essay on the given topic. AI will score your work against IELTS criteria and give detailed feedback.', 'Schreibe einen Aufsatz zum gegebenen Thema. Die KI bewertet deine Arbeit nach IELTS-Kriterien und gibt detailliertes Feedback.')}</p>
           </div>
 
           <div className="p-10">
@@ -35,7 +37,7 @@ const WritingPractice: React.FC = () => {
                     : theme === 'dark' ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600'
                 }`}
               >
-                Task 1 (Графики/Таблицы)
+                Task 1 ({L('Графики/Таблицы', 'Графиктер/Кестелер', 'Charts/Tables', 'Diagramme/Tabellen')})
               </button>
               <button
                 onClick={() => setTaskType('task2')}
@@ -45,7 +47,7 @@ const WritingPractice: React.FC = () => {
                     : theme === 'dark' ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600'
                 }`}
               >
-                Task 2 (Эссе)
+                Task 2 ({L('Эссе', 'Эссе', 'Essay', 'Aufsatz')})
               </button>
             </div>
 
@@ -53,7 +55,7 @@ const WritingPractice: React.FC = () => {
               <div className={`rounded-2xl p-8 border-l-4 border-blue-600 relative ${theme === 'dark' ? 'bg-[#1a202c]/50' : 'bg-blue-50'}`}>
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="font-bold text-lg">Task 1: Academic Writing</h3>
-                  <span className="text-slate-500 text-xs">Минимум 150 слов</span>
+                  <span className="text-slate-500 text-xs">{L('Минимум 150 слов', 'Кем дегенде 150 сөз', 'Minimum 150 words', 'Mindestens 150 Wörter')}</span>
                 </div>
                 
                 <div className="space-y-8">
@@ -225,14 +227,14 @@ const WritingPractice: React.FC = () => {
                 
                 <div className={`p-4 rounded-xl ${theme === 'dark' ? 'bg-slate-800' : 'bg-slate-100'}`}>
                   <p className="text-sm font-medium mb-2">Summarize the information by selecting and reporting the main features, and make comparisons where relevant.</p>
-                  <p className="text-sm opacity-70">Write at least 150 words.</p>
+                  <p className="text-sm opacity-70">{L('Напишите не менее 150 слов.', 'Кем дегенде 150 сөз жазыңыз.', 'Write at least 150 words.', 'Schreibe mindestens 150 Wörter.')}</p>
                 </div>
               </div>
             ) : (
               <div className={`rounded-2xl p-8 border-l-4 border-purple-600 relative ${theme === 'dark' ? 'bg-[#1a202c]/50' : 'bg-purple-50'}`}>
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="font-bold text-lg">Task 2</h3>
-                  <span className="text-slate-500 text-xs">Минимум 250 слов</span>
+                  <span className="text-slate-500 text-xs">{L('Минимум 250 слов', 'Кем дегенде 250 сөз', 'Minimum 250 words', 'Mindestens 250 Wörter')}</span>
                 </div>
                 <p className="leading-relaxed text-base opacity-90">
                   Some people believe that technology has made our lives more complicated. Others argue that it has made life easier. Discuss both views and give your own opinion.
@@ -244,20 +246,20 @@ const WritingPractice: React.FC = () => {
 
         <div className={`rounded-3xl shadow-2xl p-10 mb-20 ${theme === 'dark' ? 'bg-[#2d3748]' : 'bg-white'}`}>
           <div className="flex justify-between items-center mb-4 text-xs font-medium">
-            <span className="text-slate-500">Ваше эссе:</span>
-            <span className={isTooShort ? 'text-red-500' : 'text-green-500'}>{wordCount} слов</span>
+            <span className="text-slate-500">{L('Ваше эссе:', 'Сіздің эссеңіз:', 'Your essay:', 'Dein Aufsatz:')}</span>
+            <span className={isTooShort ? 'text-red-500' : 'text-green-500'}>{wordCount} {L('слов', 'сөз', 'words', 'Wörter')}</span>
           </div>
 
           <textarea
             value={essay}
             onChange={(e) => setEssay(e.target.value)}
-            placeholder="Начните писать ваше эссе здесь..."
+            placeholder={L('Начните писать ваше эссе здесь...', 'Эссеңізді осында жаза бастаңыз...', 'Start writing your essay here...', 'Beginne deinen Aufsatz hier...')}
             className={`w-full h-[400px] p-6 rounded-2xl border bg-transparent text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none leading-relaxed font-mono ${theme === 'dark' ? 'border-slate-700' : 'border-slate-200 text-slate-900'}`}
           />
           
           <div className="mt-4 h-6">
             {isTooShort && (
-              <p className="text-red-500 text-xs">Вам нужно написать еще {Math.max(0, 250 - wordCount)} слов</p>
+              <p className="text-red-500 text-xs">{L('Вам нужно написать еще', 'Сізге тағы', 'You need to write', 'Du musst noch')} {Math.max(0, 250 - wordCount)} {L('слов', 'сөз', 'more words', 'Wörter schreiben')}</p>
             )}
           </div>
 
@@ -267,7 +269,7 @@ const WritingPractice: React.FC = () => {
               className="bg-[#a0aec0] text-slate-800 px-8 py-4 rounded-xl font-bold flex items-center gap-3 hover:bg-slate-300 transition-all disabled:opacity-50"
             >
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path></svg>
-              Отправить на оценку AI
+              {L('Отправить на оценку AI', 'AI бағалауына жіберу', 'Submit for AI scoring', 'Zur KI-Bewertung senden')}
             </button>
           </div>
         </div>

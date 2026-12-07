@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
+import { tr } from '../utils/i18n';
 import {
   LineChart,
   Line,
@@ -33,6 +34,7 @@ const generateMockData = (): ProgressPoint[] => {
 
 const Account: React.FC = () => {
   const { theme, language, user, updateUsername, updateAvatar, updateBio, updateGender } = useApp();
+  const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [usernameDraft, setUsernameDraft] = useState(user?.username ?? '');
   const [bioDraft, setBioDraft] = useState(user?.bio ?? '');
   const [genderDraft, setGenderDraft] = useState(user?.gender ?? 'prefer_not_to_say');
@@ -62,8 +64,8 @@ const Account: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto px-6 py-12">
       <header className="mb-10">
-        <h2 className={`text-4xl font-black mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>Edit profile</h2>
-        <p className="opacity-50 font-medium">Редактирование профиля</p>
+        <h2 className={`text-4xl font-black mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{L('Редактирование профиля', 'Профильді өңдеу', 'Edit profile', 'Profil bearbeiten')}</h2>
+        <p className="opacity-50 font-medium">{L('Редактирование профиля', 'Профильді өңдеу', 'Edit profile', 'Profil bearbeiten')}</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -80,7 +82,7 @@ const Account: React.FC = () => {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="group relative w-16 h-16 rounded-full overflow-hidden bg-blue-600 flex items-center justify-center text-white font-black focus:outline-none focus:ring-2 focus:ring-blue-500"
-                aria-label="Изменить аватар"
+                aria-label={L('Изменить аватар', 'Аватарды өзгерту', 'Change avatar', 'Avatar ändern')}
               >
                 {user.avatarDataUrl ? (
                   <img src={user.avatarDataUrl} alt="avatar" className="w-full h-full object-cover" />
@@ -105,9 +107,9 @@ const Account: React.FC = () => {
               />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-40 mb-1">Никнейм</p>
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-40 mb-1">{L('Никнейм', 'Лақап', 'Nickname', 'Spitzname')}</p>
               <p className={`font-bold truncate ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{user.username}</p>
-              {user.email ? <p className="text-xs opacity-60 truncate">{user.email}</p> : <p className="text-xs opacity-40">Email не указан</p>}
+              {user.email ? <p className="text-xs opacity-60 truncate">{user.email}</p> : <p className="text-xs opacity-40">{L('Email не указан', 'Email көрсетілмеген', 'No email set', 'Keine E-Mail angegeben')}</p>}
             </div>
           </div>
 
@@ -141,12 +143,12 @@ const Account: React.FC = () => {
                 onChange={(e) => setGenderDraft(e.target.value as typeof genderDraft)}
                 className={`w-full px-5 py-4 rounded-2xl border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all font-medium ${theme === 'dark' ? 'bg-slate-900/50 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}
               >
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-                <option value="prefer_not_to_say">Prefer not to say</option>
+                <option value="male">{L('Мужской', 'Ер', 'Male', 'Männlich')}</option>
+                <option value="female">{L('Женский', 'Әйел', 'Female', 'Weiblich')}</option>
+                <option value="other">{L('Другой', 'Басқа', 'Other', 'Divers')}</option>
+                <option value="prefer_not_to_say">{L('Не указывать', 'Көрсетпеймін', 'Prefer not to say', 'Keine Angabe')}</option>
               </select>
-              <p className="mt-2 text-[10px] font-bold opacity-40">This won't be part of your public profile.</p>
+              <p className="mt-2 text-[10px] font-bold opacity-40">{L('Это не будет отображаться в публичном профиле.', 'Бұл ашық профильде көрсетілмейді.', "This won't be part of your public profile.", 'Dies erscheint nicht in deinem öffentlichen Profil.')}</p>
             </div>
 
             <button
@@ -158,7 +160,7 @@ const Account: React.FC = () => {
               }}
               className="w-full bg-blue-600 text-white py-4 rounded-2xl font-black hover:bg-blue-700 shadow-xl shadow-blue-900/20 active:scale-[0.99] transition-all"
             >
-              Save
+              {L('Сохранить', 'Сақтау', 'Save', 'Speichern')}
             </button>
           </div>
         </motion.div>
@@ -169,7 +171,7 @@ const Account: React.FC = () => {
           className={`lg:col-span-8 p-8 rounded-[2.5rem] border ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200 shadow-xl shadow-slate-200/50'}`}
         >
           <div className="flex justify-between items-center mb-8">
-            <h3 className="text-xl font-bold">Прогресс (последний месяц)</h3>
+            <h3 className="text-xl font-bold">{L('Прогресс (последний месяц)', 'Прогресс (соңғы ай)', 'Progress (last month)', 'Fortschritt (letzter Monat)')}</h3>
           </div>
 
           <div className="h-[320px] w-full">
