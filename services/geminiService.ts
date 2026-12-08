@@ -678,6 +678,60 @@ const readingQuestionSchema = {
   required: ["id", "type", "question", "options", "correctAnswer"]
 };
 
+const READING_TOPICS: Record<number, string[]> = {
+  1: [
+    'a community centre introducing new evening classes',
+    'a hotel describing its renovated rooms and facilities',
+    'a city council notice about changes to public transport',
+    'a sports club advertising its membership benefits',
+    'a museum exhibition about local history',
+    'a company handbook explaining the staff wellness programme',
+    'a national park visitor guide',
+    'a library announcing extended opening hours',
+    'an airline describing its baggage policy',
+    'a job advertisement for a part-time position',
+    'a restaurant review page on a travel website',
+    'a university campus tour leaflet',
+    'a new shopping mall opening announcement',
+    'a neighbourhood watch group newsletter',
+    'a language school course description'
+  ],
+  2: [
+    'the history of urban gardening movements',
+    'how remote work changed office design',
+    'the rise and fall of a famous department store chain',
+    'developments in renewable energy storage',
+    'the psychology of queueing behaviour',
+    'how public libraries adapted to the digital age',
+    'the economics of space tourism',
+    'changing attitudes towards fast fashion',
+    'the impact of streaming services on the music industry',
+    'a study on sleep patterns in shift workers',
+    'the history of coastal lighthouses',
+    'how cities are redesigning public spaces',
+    'the role of fermentation in food culture',
+    'the evolution of payment methods',
+    'a report on teen volunteer programmes'
+  ],
+  3: [
+    'the cognitive science of bilingualism',
+    'critiques of the gig economy labour model',
+    'the role of mycorrhizal networks in forest ecology',
+    'philosophical debates about free will and determinism',
+    'the economics of antibiotic resistance',
+    'how artificial neural networks learn language',
+    'the sociology of queue culture',
+    'archaeological evidence for prehistoric trade routes',
+    'the ethics of gene editing in humans',
+    'urban heat island effects and mitigation strategies',
+    'the mathematics of epidemic modelling',
+    'changing paradigms in memory research',
+    'the political economy of water rights',
+    'neuroplasticity and second-language acquisition',
+    'the history of central banking theory'
+  ]
+};
+
 export const generateReadingTask = async (section: number): Promise<ReadingTask> => {
   const sectionInfo: Record<number, { desc: string; words: string }> = {
     1: { desc: "IELTS Reading Passage 1 (easiest): General Training style — everyday or workplace topic, factual and easy to follow.", words: "500-700" },
@@ -686,9 +740,12 @@ export const generateReadingTask = async (section: number): Promise<ReadingTask>
   };
   const info = sectionInfo[section] || sectionInfo[1];
   const qCount = section === 1 ? 14 : 13;
+  const topics = READING_TOPICS[section] || READING_TOPICS[1];
+  const topic = topics[Math.floor(Math.random() * topics.length)];
 
   const prompt = `Generate ${info.desc}
   Passage length: ${info.words} words, written in clear academic English, split into paragraphs.
+  TOPIC: the passage must be about "${topic}". Do NOT write about any other subject.
   If you include paragraph-matching questions, label each paragraph at its start with [A], [B], [C] etc.
 
   Questions: EXACTLY ${qCount} questions with a realistic IELTS mix of these types (order randomly mixed):
