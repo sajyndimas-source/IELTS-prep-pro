@@ -37,7 +37,8 @@ const checkRateLimit = (endpoint: string): void => {
 const makeAPICallWithRetry = async (
   apiCall: () => Promise<any>,
   endpoint: string,
-  maxRetries: number = RATE_LIMIT_CONFIG.maxRetries
+  maxRetries: number = RATE_LIMIT_CONFIG.maxRetries,
+  timeoutMs: number = 75000
 ): Promise<any> => {
   checkRateLimit(endpoint);
   
@@ -47,7 +48,7 @@ const makeAPICallWithRetry = async (
     try {
       const result = await Promise.race([
         apiCall(),
-        sleep(75000).then(() => { throw new Error('Request timeout'); })
+        sleep(timeoutMs).then(() => { throw new Error('Request timeout'); })
       ]);
       return result;
     } catch (error: any) {
@@ -81,12 +82,15 @@ const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
 const callWithModelFallback = async (
   buildRequest: (model: string) => any,
-  endpoint: string
+  endpoint: string,
+  options: { timeoutMs?: number; models?: string[] } = {}
 ): Promise<any> => {
+  const models = options.models || MODELS;
+  const timeoutMs = options.timeoutMs || 75000;
   let lastError: any;
-  for (const model of MODELS) {
+  for (const model of models) {
     try {
-      return await makeAPICallWithRetry(() => ai.models.generateContent(buildRequest(model)), endpoint);
+      return await makeAPICallWithRetry(() => ai.models.generateContent(buildRequest(model)), endpoint, RATE_LIMIT_CONFIG.maxRetries, timeoutMs);
     } catch (e: any) {
       lastError = e;
       console.warn(`Model ${model} failed for ${endpoint}:`, e?.message || e);
@@ -642,7 +646,8 @@ Order the questions randomly mixed (not grouped by type). 'question' field holds
         }
       }
     }),
-    'listening-task'
+    'listening-task',
+    { timeoutMs: 180000, models: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'] }
   );
   const parsed = JSON.parse(response.text);
   if (!parsed?.transcript || !Array.isArray(parsed.questions) || parsed.questions.length < 5) {
@@ -715,7 +720,8 @@ export const generateReadingTask = async (section: number): Promise<ReadingTask>
         }
       }
     }),
-    'reading-task'
+    'reading-task',
+    { timeoutMs: 180000, models: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'] }
   );
   const parsed = JSON.parse(response.text);
   if (!parsed?.passage || !Array.isArray(parsed.questions) || parsed.questions.length < 10) {
