@@ -77,6 +77,24 @@ const makeAPICallWithRetry = async (
   throw lastError;
 };
 
+const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+
+const callWithModelFallback = async (
+  buildRequest: (model: string) => any,
+  endpoint: string
+): Promise<any> => {
+  let lastError: any;
+  for (const model of MODELS) {
+    try {
+      return await makeAPICallWithRetry(() => ai.models.generateContent(buildRequest(model)), endpoint);
+    } catch (e: any) {
+      lastError = e;
+      console.warn(`Model ${model} failed for ${endpoint}:`, e?.message || e);
+    }
+  }
+  throw lastError;
+};
+
 const questionSchema = {
   type: Type.OBJECT,
   properties: {
@@ -103,23 +121,26 @@ export const generateDiagnosticTest = async (): Promise<any> => {
   Include 4 Grammar, 3 Vocabulary, and 3 Reading logic questions. 
   JSON format. All questions in English. Options A, B, C.`;
   
-  const response = await ai.models.generateContent({
-    model: "gemini-3.8-flash",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          questions: {
-            type: Type.ARRAY,
-            items: questionSchema
-          }
-        },
-        required: ["questions"]
+  const response = await callWithModelFallback(
+    (model) => ({
+      model,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            questions: {
+              type: Type.ARRAY,
+              items: questionSchema
+            }
+          },
+          required: ["questions"]
+        }
       }
-    }
-  });
+    }),
+    'diagnostic-test'
+  );
   return JSON.parse(response.text);
 };
 
@@ -598,29 +619,36 @@ Questions: EXACTLY 14 questions in this distribution:
 - 4 'completion': a sentence or note with a blank written as "_____" where a word/number from the recording is missing. options = []. correctAnswer = the missing word(s), max 3 words, exactly as heard (numbers as digits or words matching the transcript).
 
 Order the questions randomly mixed (not grouped by type). 'question' field holds the question text / statement / gapped sentence. Plain JSON, no explanations.`;
-  const response = await ai.models.generateContent({
-    model: "gemini-3.8-flash",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          title: { type: Type.STRING },
-          transcript: { type: Type.STRING },
-          accent: { type: Type.STRING },
-          section: { type: Type.NUMBER },
-          isDialogue: { type: Type.BOOLEAN },
-          questions: {
-            type: Type.ARRAY,
-            items: listeningQuestionSchema
-          }
-        },
-        required: ["title", "transcript", "questions"]
+  const response = await callWithModelFallback(
+    (model) => ({
+      model,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING },
+            transcript: { type: Type.STRING },
+            accent: { type: Type.STRING },
+            section: { type: Type.NUMBER },
+            isDialogue: { type: Type.BOOLEAN },
+            questions: {
+              type: Type.ARRAY,
+              items: listeningQuestionSchema
+            }
+          },
+          required: ["title", "transcript", "questions"]
+        }
       }
-    }
-  });
-  return JSON.parse(response.text);
+    }),
+    'listening-task'
+  );
+  const parsed = JSON.parse(response.text);
+  if (!parsed?.transcript || !Array.isArray(parsed.questions) || parsed.questions.length < 5) {
+    throw new Error('Invalid listening task response');
+  }
+  return parsed;
 };
 
 const readingQuestionSchema = {
@@ -667,26 +695,33 @@ export const generateReadingTask = async (section: number): Promise<ReadingTask>
 
   'question' field holds the question text / statement / gapped sentence. Questions must be answerable ONLY from the passage. Plain JSON, no explanations.`;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-3.8-flash",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          title: { type: Type.STRING },
-          passage: { type: Type.STRING },
-          questions: {
-            type: Type.ARRAY,
-            items: readingQuestionSchema
-          }
-        },
-        required: ["title", "passage", "questions"]
+  const response = await callWithModelFallback(
+    (model) => ({
+      model,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING },
+            passage: { type: Type.STRING },
+            questions: {
+              type: Type.ARRAY,
+              items: readingQuestionSchema
+            }
+          },
+          required: ["title", "passage", "questions"]
+        }
       }
-    }
-  });
-  return JSON.parse(response.text);
+    }),
+    'reading-task'
+  );
+  const parsed = JSON.parse(response.text);
+  if (!parsed?.passage || !Array.isArray(parsed.questions) || parsed.questions.length < 10) {
+    throw new Error('Invalid reading task response');
+  }
+  return parsed;
 };
 
 const TTS_VOICES: Record<string, string> = {
@@ -696,18 +731,21 @@ const TTS_VOICES: Record<string, string> = {
 };
 
 export const generateSpeech = async (text: string, isDialogue: boolean = false, difficulty: string = "Medium"): Promise<string> => {
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash-preview-tts",
-    contents: [{ parts: [{ text }] }],
-    config: {
-      responseModalities: [Modality.AUDIO],
-      speechConfig: {
-        voiceConfig: {
-          prebuiltVoiceConfig: { voiceName: TTS_VOICES[difficulty] || 'Kore' }
+  const response = await makeAPICallWithRetry(
+    () => ai.models.generateContent({
+      model: "gemini-2.5-flash-preview-tts",
+      contents: [{ parts: [{ text }] }],
+      config: {
+        responseModalities: [Modality.AUDIO],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: TTS_VOICES[difficulty] || 'Kore' }
+          }
         }
       }
-    }
-  });
+    }),
+    'tts'
+  );
   const data = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
   if (!data) {
     throw new Error('TTS returned no audio data');
@@ -842,19 +880,25 @@ const getFallbackSpeakingCard = (): SpeakingCard => {
 };
 
 export const askIELTSBuddy = async (message: string, lang: string = 'Russian'): Promise<string> => {
-  const response = await ai.models.generateContent({
-    model: 'gemini-3.8-flash',
-    contents: message,
-    config: { systemInstruction: `You are IELTS Buddy. Always reply in ${lang}.` },
-  });
+  const response = await callWithModelFallback(
+    (model) => ({
+      model,
+      contents: message,
+      config: { systemInstruction: `You are IELTS Buddy. Always reply in ${lang}.` },
+    }),
+    'ielts-buddy'
+  );
   return response.text;
 };
 
 export const getReadingAnalysis = async (score: number, total: number, passage: string, errors: any[], lang: string = 'Russian'): Promise<string> => {
-  const response = await ai.models.generateContent({
-    model: 'gemini-3.8-flash',
-    contents: `Analyze reading score ${score}/${total}. Explain errors in ${lang}.`,
-  });
+  const response = await callWithModelFallback(
+    (model) => ({
+      model,
+      contents: `Analyze reading score ${score}/${total}. Explain errors in ${lang}. Passage: ${passage.slice(0, 3000)}. Errors: ${JSON.stringify(errors.slice(0, 10))}`,
+    }),
+    'reading-analysis'
+  );
   return response.text;
 };
 
