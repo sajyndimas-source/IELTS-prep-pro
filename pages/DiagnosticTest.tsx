@@ -2,8 +2,68 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
-import { generateDiagnosticTest } from '../services/geminiService';
 import { tr } from '../utils/i18n';
+
+type Q = { category: string; question: string; options: { id: string; text: string }[]; correctAnswer: string };
+const opt = (a: string, b: string, c: string) => [{ id: 'A', text: a }, { id: 'B', text: b }, { id: 'C', text: c }];
+
+const GRAMMAR_BANK: Q[] = [
+  { category: 'Grammar', question: 'She _____ to the gym every morning.', options: opt('go', 'goes', 'going'), correctAnswer: 'B' },
+  { category: 'Grammar', question: 'I have lived in London _____ 2015.', options: opt('for', 'since', 'from'), correctAnswer: 'B' },
+  { category: 'Grammar', question: 'If it rains, we _____ stay at home.', options: opt('will', 'would', 'are'), correctAnswer: 'A' },
+  { category: 'Grammar', question: 'They _____ already finished the project.', options: opt('have', 'has', 'had'), correctAnswer: 'A' },
+  { category: 'Grammar', question: 'He is interested _____ learning languages.', options: opt('in', 'on', 'at'), correctAnswer: 'A' },
+  { category: 'Grammar', question: 'This is the best film I _____ ever seen.', options: opt('have', 'am', 'was'), correctAnswer: 'A' },
+  { category: 'Grammar', question: 'You _____ smoke in the hospital — it is forbidden.', options: opt('mustn\'t', 'don\'t have to', 'couldn\'t'), correctAnswer: 'A' },
+  { category: 'Grammar', question: 'By next year, she _____ her degree.', options: opt('will finish', 'will have finished', 'finishes'), correctAnswer: 'B' },
+  { category: 'Grammar', question: 'The report was written _____ the manager.', options: opt('by', 'from', 'with'), correctAnswer: 'A' },
+  { category: 'Grammar', question: 'I wish I _____ more free time.', options: opt('have', 'had', 'will have'), correctAnswer: 'B' },
+  { category: 'Grammar', question: 'Neither of the answers _____ correct.', options: opt('are', 'is', 'were'), correctAnswer: 'B' },
+  { category: 'Grammar', question: 'She suggested _____ a taxi.', options: opt('take', 'taking', 'to take'), correctAnswer: 'B' },
+  { category: 'Grammar', question: 'He is used to _____ early.', options: opt('wake up', 'waking up', 'woke up'), correctAnswer: 'B' },
+  { category: 'Grammar', question: 'The harder you work, _____ results you get.', options: opt('the better', 'the best', 'better'), correctAnswer: 'A' },
+  { category: 'Grammar', question: 'I look forward to _____ you soon.', options: opt('see', 'seeing', 'seen'), correctAnswer: 'B' },
+];
+
+const VOCAB_BANK: Q[] = [
+  { category: 'Vocabulary', question: 'The word "benevolent" means:', options: opt('cruel', 'kind and generous', 'boring'), correctAnswer: 'B' },
+  { category: 'Vocabulary', question: 'Choose the correct word: The company plans to _____ its product line next year.', options: opt('expand', 'expense', 'expanse'), correctAnswer: 'A' },
+  { category: 'Vocabulary', question: '"Ambiguous" means:', options: opt('clear', 'having two possible meanings', 'angry'), correctAnswer: 'B' },
+  { category: 'Vocabulary', question: 'Choose the synonym of "reluctant":', options: opt('eager', 'unwilling', 'ready'), correctAnswer: 'B' },
+  { category: 'Vocabulary', question: 'The word "feasible" is closest to:', options: opt('impossible', 'practical and achievable', 'expensive'), correctAnswer: 'B' },
+  { category: 'Vocabulary', question: 'Choose the correct word: Her argument was very _____.', options: opt('compelling', 'repelling', 'propelling'), correctAnswer: 'A' },
+  { category: 'Vocabulary', question: '"Resilient" means able to:', options: opt('break easily', 'recover quickly from difficulties', 'give up'), correctAnswer: 'B' },
+  { category: 'Vocabulary', question: 'Choose the correct word: The meeting was _____ because of the noise.', options: opt('productive', 'interruptible', 'unproductive'), correctAnswer: 'C' },
+  { category: 'Vocabulary', question: 'The word "detrimental" means:', options: opt('harmful', 'helpful', 'neutral'), correctAnswer: 'A' },
+  { category: 'Vocabulary', question: 'Choose the correct preposition: She is good _____ mathematics.', options: opt('at', 'in', 'on'), correctAnswer: 'A' },
+  { category: 'Vocabulary', question: '"Scrutinize" means:', options: opt('ignore', 'examine closely', 'destroy'), correctAnswer: 'B' },
+  { category: 'Vocabulary', question: 'Choose the word with the correct spelling:', options: opt('occured', 'occurred', 'occurrred'), correctAnswer: 'B' },
+];
+
+const LOGIC_BANK: Q[] = [
+  { category: 'Reading Logic', question: 'All roses are flowers. Some flowers fade quickly. Therefore:', options: opt('All roses fade quickly', 'Some roses may fade quickly', 'No roses fade quickly'), correctAnswer: 'B' },
+  { category: 'Reading Logic', question: 'If a student studies daily, they improve. Tom does not study daily. Therefore:', options: opt('Tom improves', 'Tom may still improve for other reasons', 'Tom cannot improve'), correctAnswer: 'B' },
+  { category: 'Reading Logic', question: 'The library opens at 9 and closes at 5. It is currently 6 PM. The library is:', options: opt('open', 'closed', 'about to open'), correctAnswer: 'B' },
+  { category: 'Reading Logic', question: 'All managers are employees. Sarah is a manager. Therefore Sarah is:', options: opt('an employee', 'not an employee', 'a director'), correctAnswer: 'A' },
+  { category: 'Reading Logic', question: 'If it is raining, the match is cancelled. The match is not cancelled. Therefore:', options: opt('It is raining', 'It is not raining', 'We cannot know'), correctAnswer: 'B' },
+  { category: 'Reading Logic', question: 'Some birds can fly. All penguins are birds. Therefore:', options: opt('All penguins can fly', 'Penguins may or may not fly', 'No birds can fly'), correctAnswer: 'B' },
+  { category: 'Reading Logic', question: 'A is taller than B. B is taller than C. Therefore:', options: opt('A is taller than C', 'C is taller than A', 'They are equal'), correctAnswer: 'A' },
+  { category: 'Reading Logic', question: 'If you finish early, you get a bonus. You did not get a bonus. Therefore:', options: opt('You finished early', 'You did not finish early', 'You got a different bonus'), correctAnswer: 'B' },
+  { category: 'Reading Logic', question: 'Every square is a rectangle. Every rectangle has four sides. Therefore every square has:', options: opt('three sides', 'four sides', 'five sides'), correctAnswer: 'B' },
+  { category: 'Reading Logic', question: 'The train leaves at 8:00. John arrived at 8:15. Therefore John:', options: opt('caught the train', 'missed the train', 'will catch the train'), correctAnswer: 'B' },
+];
+
+const shuffle = <T,>(arr: T[]): T[] => [...arr].sort(() => Math.random() - 0.5);
+
+const buildDiagnosticTest = () => {
+  const picked = [
+    ...shuffle(GRAMMAR_BANK).slice(0, 4),
+    ...shuffle(VOCAB_BANK).slice(0, 3),
+    ...shuffle(LOGIC_BANK).slice(0, 3),
+  ];
+  shuffle(picked);
+  return { questions: picked.map((q, i) => ({ id: i + 1, ...q })) };
+};
 
 const DiagnosticTest: React.FC = () => {
   const { theme, language, userKey } = useApp();
@@ -14,11 +74,10 @@ const DiagnosticTest: React.FC = () => {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [result, setResult] = useState<any>(null);
 
-  const startTest = async () => {
+  const startTest = () => {
     setLoading(true);
     try {
-      const data = await generateDiagnosticTest();
-      setTestData(data);
+      setTestData(buildDiagnosticTest());
     } catch (e) {
       console.error(e);
       alert(L('Ошибка при загрузке теста. Попробуйте снова.', 'Тесті жүктеу қатесі. Қайталап көріңіз.', 'Failed to load the test. Please try again.', 'Fehler beim Laden des Tests. Bitte erneut versuchen.'));

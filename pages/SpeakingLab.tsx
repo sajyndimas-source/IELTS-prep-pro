@@ -2,7 +2,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { createLiveSpeakingSession, generateSpeakingCard, getSpeakingCategories, askIELTSBuddy } from '../services/geminiService';
+import { createLiveSpeakingSession, generateSpeakingCard, getSpeakingCategories } from '../services/geminiService';
 import { decode, decodeAudioData, createBlob } from '../services/audioUtils';
 import { TranscriptionItem, SpeakingCard } from '../types';
 import { useApp } from '../context/AppContext';

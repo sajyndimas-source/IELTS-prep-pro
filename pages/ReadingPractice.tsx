@@ -3,10 +3,10 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { generateReadingTask, getReadingAnalysis } from '../services/geminiService';
+import { generateReadingTask } from '../services/geminiService';
 import { applyTextHighlight, clearTextHighlight } from '../services/highlight';
 import { ReadingTask } from '../types';
-import { tr, langName } from '../utils/i18n';
+import { tr } from '../utils/i18n';
 
 const ReadingPractice: React.FC = () => {
   const { theme, language } = useApp();
@@ -64,6 +64,7 @@ const ReadingPractice: React.FC = () => {
       } else {
         errors.push({
           question: q.question,
+          type: q.type,
           userAnswer: answers[q.id] || L('Нет ответа', 'Жауап жоқ', 'No answer', 'Keine Antwort'),
           correctAnswer: q.correctAnswer
         });
@@ -72,16 +73,48 @@ const ReadingPractice: React.FC = () => {
 
     setScore(correctCount);
     setIsSubmitted(true);
-    
-    setAnalysisLoading(true);
-    try {
-      const feedback = await getReadingAnalysis(correctCount, task.questions.length, task.passage, errors, langName(language));
-      setAiFeedback(feedback);
-    } catch (e) {
-      setAiFeedback(L('Ваш результат сохранен. Продолжайте тренировки!', 'Нәтижеңіз сақталды. Жаттығуды жалғастырыңыз!', 'Your result is saved. Keep practising!', 'Dein Ergebnis ist gespeichert. Weiter üben!'));
-    } finally {
-      setAnalysisLoading(false);
-    }
+
+    const pct = Math.round((correctCount / task.questions.length) * 100);
+    const band = pct >= 90 ? '8.0–8.5' : pct >= 80 ? '7.0–7.5' : pct >= 70 ? '6.0–6.5' : pct >= 60 ? '5.5–6.0' : pct >= 50 ? '5.0' : '4.5';
+    const typeNames: Record<string, string> = {
+      mcq: 'Multiple choice',
+      tfng: 'True/False/Not Given',
+      ynng: 'Yes/No/Not Given',
+      matching: 'Matching',
+      completion: 'Completion',
+    };
+    const missed = new Map<string, number>();
+    errors.forEach((e: any) => {
+      const t = e.type || 'other';
+      missed.set(t, (missed.get(t) || 0) + 1);
+    });
+    const weak = [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2)
+      .map(([t, n]) => `${typeNames[t] || t} (${n})`).join(', ');
+    setAiFeedback(
+      tr(language,
+        `Результат: ${correctCount}/${task.questions.length} (${pct}%) — примерный Band ${band}. ` +
+        (weak ? `Больше всего ошибок в заданиях: ${weak}. ` : '') +
+        (pct >= 70
+          ? 'Отличная работа! Продолжайте в том же духе и переходите к более сложной секции.'
+          : 'Рекомендуем повторить вопросы, обращая внимание на ключевые слова в тексте, и попробовать ещё одну секцию.'),
+        `Нәтиже: ${correctCount}/${task.questions.length} (${pct}%) — шамамен Band ${band}. ` +
+        (weak ? `Ең көп қате мынадай тапсырмаларда: ${weak}. ` : '') +
+        (pct >= 70
+          ? 'Өте жақсы! Осылай жалғастырыңыз және күрделірек бөлімді көріңіз.'
+          : 'Мәтіндегі негізгі сөздерге назар аударып, келесі бөлікті қайталап көріңіз.'),
+        `Score: ${correctCount}/${task.questions.length} (${pct}%) — estimated Band ${band}. ` +
+        (weak ? `Most mistakes in: ${weak}. ` : '') +
+        (pct >= 70
+          ? 'Great job! Keep going and try a harder section.'
+          : 'Review the questions, focus on key words in the passage, and try another section.'),
+        `Ergebnis: ${correctCount}/${task.questions.length} (${pct}%) — geschätztes Band ${band}. ` +
+        (weak ? `Die meisten Fehler bei: ${weak}. ` : '') +
+        (pct >= 70
+          ? 'Gut gemacht! Weiter so und versuche einen schwereren Abschnitt.'
+          : 'Wiederhole die Fragen, achte auf Keywords im Text und versuche einen anderen Abschnitt.')
+      )
+    );
+    setAnalysisLoading(false);
   };
 
   const sectionInfo = {
