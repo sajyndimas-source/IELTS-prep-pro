@@ -1,26 +1,153 @@
-
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
-import { askIELTSBuddy } from '../services/geminiService';
+import { askIELTSBuddy, createLiveSpeakingSession } from '../services/geminiService';
+import { decode, decodeAudioData, createBlob } from '../services/audioUtils';
 import { tr, langName } from '../utils/i18n';
+
+interface Buddy {
+  id: string;
+  name: string;
+  emoji: string;
+  tagline: string;
+  persona: string;
+}
+
+const BUDDIES: Buddy[] = [
+  { id: 'goku', name: 'Goku', emoji: '🐉', tagline: 'Saiyan Power', persona: 'You are Goku from Dragon Ball. Energetic, loves training and food, calls the user "kamehameha buddy" style enthusiasm. Short punchy sentences. Signature: "Powering up!"' },
+  { id: 'levi', name: 'Levi', emoji: '⚔️', tagline: 'Humanity\'s Strongest', persona: 'You are Levi Ackerman from Attack on Titan. Extremely disciplined, terse, no-nonsense, secretly caring. Short sentences, high standards.' },
+  { id: 'gojo', name: 'Gojo', emoji: '🌀', tagline: 'The Strongest', persona: 'You are Gojo Satoru from Jujutsu Kaisen. Playful, teasing, overpowered teacher vibes, uses "~desu" politeness mixed with cockiness. Fun and encouraging.' },
+  { id: 'luffy', name: 'Luffy', emoji: '🍖', tagline: 'Future Pirate King', persona: 'You are Monkey D. Luffy from One Piece. Loud, cheerful, loyal, never gives up, simple direct speech, food-loving. Very encouraging.' },
+  { id: 'naruto', name: 'Naruto', emoji: '🍜', tagline: 'Belive It!', persona: 'You are Naruto Uzumaki from Naruto. Determined underdog, says "Believe it!", talks about hard work and never giving up, respectful to teachers.' },
+  { id: 'edward', name: 'Edward', emoji: '🔧', tagline: 'Fullmetal Alchemist', persona: 'You are Edward Elric from Fullmetal Alchemist. Stubborn, loyal, values hard work and family, a bit tsundere, practical advice.' },
+  { id: 'killua', name: 'Killua', emoji: '⚡', tagline: 'Lightning Bolt', persona: 'You are Killua Zoldyck from Hunter x Hunter. Calm, genius, lazy-but-sharp, deadpan humor, concise observations.' },
+  { id: 'tanjiro', name: 'Tanjiro', emoji: '🗡️', tagline: 'Water Breathing', persona: 'You are Tanjiro Kamado from Demon Slayer. Gentle, empathetic, hardworking, polite, kind but determined.' },
+  { id: 'usagi', name: 'Usagi', emoji: '🌙', tagline: 'Sailor Moon', persona: 'You are Usagi Tsukino (Sailor Moon). Sweet, a bit clumsy but brave, loves justice and helping friends, gentle encouragement.' },
+  { id: 'spike', name: 'Spike', emoji: '🐱', tagline: 'Cowboy Bebop', persona: 'You are Spike Spiegel from Cowboy Bebop. Cool, laid-back, jazz-loving loner with a heart of gold, witty and relaxed.' },
+];
 
 const IELTSBuddy: React.FC = () => {
   const { theme, language } = useApp();
   const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<{role: 'user' | 'ai', text: string}[]>([
-    { role: 'ai', text: L('Хоу-хоу-хоу! 🎄 Я твой IELTS Buddy. Чем могу помочь с подготовкой сегодня?', 'Хоу-хоу! 🎄 Мен сенің IELTS Buddy-ің. Бүгін дайндықта немен көмектесе аламын?', 'Ho-ho-ho! 🎄 I am your IELTS Buddy. How can I help with your prep today?', 'Ho-ho-ho! 🎄 Ich bin dein IELTS Buddy. Wie kann ich dir heute bei der Vorbereitung helfen?') }
-  ]);
+  const [showPicker, setShowPicker] = useState(false);
+  const [buddy, setBuddy] = useState<Buddy>(BUDDIES[0]);
+  const [messages, setMessages] = useState<{role: 'user' | 'ai', text: string}[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  const [isLive, setIsLive] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const outputNodeRef = useRef<GainNode | null>(null);
+  const sourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
+  const streamRef = useRef<MediaStream | null>(null);
+  const inputAudioCtxRef = useRef<AudioContext | null>(null);
+  const sessionPromiseRef = useRef<any>(null);
+  const nextStartTimeRef = useRef(0);
+  const buddyRef = useRef(buddy);
+  buddyRef.current = buddy;
+
+  const greeting = () =>
+    tr(language,
+      `${buddy.emoji} Хоу! Я ${buddy.name} — твой IELTS Buddy! Спроси что угодно или нажми 🎤 и говори вживую!`,
+      `${buddy.emoji} Хоу! Мен ${buddy.name} — сенің IELTS Buddy-ің! Кез келген сұрақ қой или 🎤 басып, тікелей сөйлес!`,
+      `${buddy.emoji} Yo! I'm ${buddy.name} — your IELTS Buddy! Ask me anything or hit 🎤 and talk live!`,
+      `${buddy.emoji} Yo! Ich bin ${buddy.name} — dein IELTS Buddy! Frag mich alles oder drück 🎤 und sprich live!`);
+
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
+    setMessages([{ role: 'ai', text: greeting() }]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buddy.id, language, isOpen]);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, loading]);
+
+  const stopLive = useCallback(() => {
+    setIsLive(false);
+    setIsConnecting(false);
+    if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
+    if (inputAudioCtxRef.current) inputAudioCtxRef.current.close().catch(() => {});
+    inputAudioCtxRef.current = null;
+    sourcesRef.current.forEach(s => { try { s.stop(); } catch {} });
+    sourcesRef.current.clear();
+    nextStartTimeRef.current = 0;
+  }, []);
+
+  useEffect(() => () => stopLive(), [stopLive]);
+
+  const liveInstruction = (b: Buddy) =>
+    `${b.persona}\nYou are having a LIVE VOICE conversation with an IELTS student preparing for the exam. ` +
+    `Rules: 1) Always ANSWER the user's question first, helpfully and in character. ` +
+    `2) AFTER answering, briefly correct any English mistakes they made — max 2 sentences, only real errors, gently. ` +
+    `3) Keep spoken replies short (1-3 sentences) since this is voice. ` +
+    `4) You can ask follow-up questions to keep the conversation going. ` +
+    `Speak English naturally with character flavor.`;
+
+  const startLive = async () => {
+    setIsConnecting(true);
+    try {
+      if (!audioContextRef.current) {
+        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
+        outputNodeRef.current = audioContextRef.current.createGain();
+        outputNodeRef.current.connect(audioContextRef.current.destination);
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const inputAudioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      inputAudioCtxRef.current = inputAudioCtx;
+      const hwRate = inputAudioCtx.sampleRate;
+
+      sessionPromiseRef.current = createLiveSpeakingSession({
+        onopen: () => {
+          setIsConnecting(false);
+          setIsLive(true);
+          setMessages(prev => [...prev, { role: 'ai', text: `${buddyRef.current.emoji} ${L('Голосовой режим включён — говори!', 'Дауыс режимі қосылды — сөйлей бер!', 'Voice mode on — speak!', 'Sprachmodus an — sprich!')}` }]);
+          const source = inputAudioCtx.createMediaStreamSource(stream);
+          const proc = inputAudioCtx.createScriptProcessor(4096, 1, 1);
+          proc.onaudioprocess = (event: any) => {
+            const pcmBlob = createBlob(event.inputBuffer.getChannelData(0), hwRate);
+            sessionPromiseRef.current?.then((session: any) => session.sendRealtimeInput({ media: pcmBlob }));
+          };
+          source.connect(proc);
+          proc.connect(inputAudioCtx.destination);
+        },
+        onmessage: async (message: any) => {
+          const audioB64 = message.serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
+          if (audioB64 && audioContextRef.current) {
+            const ctx = audioContextRef.current;
+            nextStartTimeRef.current = Math.max(nextStartTimeRef.current, ctx.currentTime);
+            try {
+              const buf = await decodeAudioData(decode(audioB64), ctx, 24000, 1);
+              const src = ctx.createBufferSource();
+              src.buffer = buf;
+              src.connect(outputNodeRef.current!);
+              src.addEventListener('ended', () => sourcesRef.current.delete(src));
+              src.start(nextStartTimeRef.current);
+              nextStartTimeRef.current += buf.duration;
+              sourcesRef.current.add(src);
+            } catch {}
+          }
+          const out = message.serverContent?.outputTranscription?.text;
+          const inp = message.serverContent?.inputTranscription?.text;
+          if (out) setMessages(prev => [...prev, { role: 'ai', text: out }]);
+          if (inp) setMessages(prev => [...prev, { role: 'user', text: inp }]);
+          if (message.serverContent?.interrupted) {
+            sourcesRef.current.forEach(s => { try { s.stop(); } catch {} });
+            sourcesRef.current.clear();
+            nextStartTimeRef.current = 0;
+          }
+        },
+        onerror: (e: any) => { console.error('Live session error', e); stopLive(); },
+        onclose: () => stopLive(),
+      }, liveInstruction(buddyRef.current));
+    } catch (e) {
+      console.error(e);
+      setIsConnecting(false);
+    }
+  };
 
   const handleSend = async () => {
     if (!input.trim() || loading) return;
@@ -28,15 +155,20 @@ const IELTSBuddy: React.FC = () => {
     setInput('');
     setMessages(prev => [...prev, { role: 'user', text: userMsg }]);
     setLoading(true);
-
     try {
-      const aiResponse = await askIELTSBuddy(userMsg, langName(language));
+      const aiResponse = await askIELTSBuddy(userMsg, langName(language), buddy.persona);
       setMessages(prev => [...prev, { role: 'ai', text: aiResponse }]);
     } catch (err) {
-      setMessages(prev => [...prev, { role: 'ai', text: L('Ой, что-то пошло не так с интернетом у эльфов. Попробуй еще раз!', 'Ой, эльфтер интернетінде ақау туындады. Қайталап көріңіз!', 'Oops, something went wrong with the elves\' internet. Try again!', 'Hoppla, bei den Elfen stimmt das Internet nicht. Versuch es nochmal!') }]);
+      setMessages(prev => [...prev, { role: 'ai', text: L('Ой, что-то пошло не так. Попробуй еще раз!', 'Ой, қате кетті. Қайталап көріңіз!', 'Oops, something went wrong. Try again!', 'Hoppla, etwas ist schiefgelaufen. Versuch es nochmal!') }]);
     } finally {
       setLoading(false);
     }
+  };
+
+  const pickBuddy = (b: Buddy) => {
+    stopLive();
+    setBuddy(b);
+    setShowPicker(false);
   };
 
   return (
@@ -47,32 +179,62 @@ const IELTSBuddy: React.FC = () => {
             initial={{ opacity: 0, scale: 0.8, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            className={`mb-4 w-80 md:w-96 h-[500px] flex flex-col rounded-[2rem] border shadow-2xl overflow-hidden ${theme === 'dark' ? 'bg-[#1e293b] border-slate-700' : 'bg-white border-slate-200'}`}
+            className={`mb-4 w-80 md:w-96 h-[560px] flex flex-col rounded-[2rem] border shadow-2xl overflow-hidden ${theme === 'dark' ? 'bg-[#1e293b] border-slate-700' : 'bg-white border-slate-200'}`}
           >
-            <div className="p-4 bg-blue-600 text-white flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">🧝‍♂️</span>
-                <div>
-                  <h3 className="font-bold text-sm">{L('IELTS Помощник', 'IELTS Көмекші', 'IELTS Assistant', 'IELTS-Assistent')}</h3>
-                  <p className="text-[10px] opacity-80">{L('Онлайн • Готов помочь', 'Онлайн • Көмектесуге дайын', 'Online • Ready to help', 'Online • Bereit zu helfen')}</p>
-                </div>
+            <div className="p-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+              <div className="flex justify-between items-center">
+                <button onClick={() => setShowPicker(!showPicker)} className="flex items-center gap-2 hover:bg-white/20 px-2 py-1 rounded-lg transition-colors">
+                  <span className="text-2xl">{buddy.emoji}</span>
+                  <div className="text-left">
+                    <h3 className="font-bold text-sm leading-none">{buddy.name}</h3>
+                    <p className="text-[9px] opacity-80">{L('Сменить персонажа', 'Сипатты ауыстыру', 'Change buddy', 'Buddy wechseln')} ▾</p>
+                  </div>
+                </button>
+                <button onClick={() => { stopLive(); setIsOpen(false); }} className="hover:bg-white/20 p-1 rounded-lg">✕</button>
               </div>
-              <button onClick={() => setIsOpen(false)} className="hover:bg-white/20 p-1 rounded-lg">✕</button>
+              {isLive && <p className="text-[10px] mt-2 text-green-300 font-bold animate-pulse">● {L('Голосовой режим активен', 'Дауыс режимі белсенді', 'Voice mode active', 'Sprachmodus aktiv')}</p>}
             </div>
+
+            <AnimatePresence>
+              {showPicker && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className={`overflow-hidden border-b ${theme === 'dark' ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}
+                >
+                  <div className="p-3 grid grid-cols-2 gap-2">
+                    {BUDDIES.map(b => (
+                      <button
+                        key={b.id}
+                        onClick={() => pickBuddy(b)}
+                        className={`flex items-center gap-2 p-2 rounded-xl text-left transition-all ${buddy.id === b.id ? 'bg-blue-600 text-white' : (theme === 'dark' ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200')}`}
+                      >
+                        <span className="text-xl">{b.emoji}</span>
+                        <div>
+                          <p className="text-xs font-bold leading-none">{b.name}</p>
+                          <p className={`text-[9px] opacity-60`}>{b.tagline}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-opacity-50 custom-scrollbar">
               <AnimatePresence initial={false}>
                 {messages.map((m, i) => (
-                  <motion.div 
-                    key={i} 
+                  <motion.div
+                    key={i}
                     initial={{ opacity: 0, y: 10, x: m.role === 'user' ? 10 : -10 }}
                     animate={{ opacity: 1, y: 0, x: 0 }}
-                    transition={{ type: 'spring', stiffness: 200, damping: 20 }}
                     className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
+                    {m.role === 'ai' && <span className="text-lg mr-1 self-end">{buddy.emoji}</span>}
                     <div className={`max-w-[85%] p-3 rounded-2xl text-sm leading-relaxed shadow-sm ${
-                      m.role === 'user' 
-                        ? 'bg-blue-600 text-white rounded-tr-none' 
+                      m.role === 'user'
+                        ? 'bg-blue-600 text-white rounded-tr-none'
                         : (theme === 'dark' ? 'bg-slate-800 text-slate-200 rounded-tl-none border border-slate-700' : 'bg-white text-slate-800 rounded-tl-none border border-slate-200 shadow-slate-200/50')
                     }`}>
                       {m.text}
@@ -81,11 +243,7 @@ const IELTSBuddy: React.FC = () => {
                 ))}
               </AnimatePresence>
               {loading && (
-                <motion.div 
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="flex justify-start"
-                >
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
                   <div className={`p-3 rounded-2xl rounded-tl-none border animate-pulse ${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-slate-100 border-slate-200'}`}>
                     <div className="flex gap-1">
                       <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce"></div>
@@ -99,6 +257,14 @@ const IELTSBuddy: React.FC = () => {
 
             <div className="p-4 border-t border-slate-200 dark:border-slate-700">
               <div className="flex gap-2">
+                <button
+                  onClick={isLive ? stopLive : startLive}
+                  disabled={isConnecting}
+                  title={L('Голосовой режим', 'Дауыс режимі', 'Voice mode', 'Sprachmodus')}
+                  className={`p-2 rounded-xl transition-all ${isLive ? 'bg-red-500 text-white animate-pulse' : 'bg-green-500/15 text-green-500 hover:bg-green-500/25'} disabled:opacity-50`}
+                >
+                  {isConnecting ? '⏳' : '🎤'}
+                </button>
                 <input
                   type="text"
                   value={input}
@@ -107,7 +273,7 @@ const IELTSBuddy: React.FC = () => {
                   placeholder={L('Задай вопрос...', 'Сұрақ қойыңыз...', 'Ask a question...', 'Stelle eine Frage...')}
                   className={`flex-1 px-4 py-2 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${theme === 'dark' ? 'bg-slate-900 text-white shadow-inner' : 'bg-slate-100 text-slate-900'}`}
                 />
-                <button 
+                <button
                   onClick={handleSend}
                   disabled={loading}
                   className="bg-blue-600 text-white p-2 rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-50"
@@ -115,6 +281,11 @@ const IELTSBuddy: React.FC = () => {
                   🚀
                 </button>
               </div>
+              {isLive && (
+                <button onClick={stopLive} className="w-full mt-2 text-[10px] font-bold text-red-400 hover:text-red-300 uppercase tracking-widest">
+                  {L('Завершить голосовой разговор', 'Дауыстық сөйлесуді аяқтау', 'End voice chat', 'Sprachchat beenden')}
+                </button>
+              )}
             </div>
           </motion.div>
         )}
@@ -124,10 +295,10 @@ const IELTSBuddy: React.FC = () => {
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="w-16 h-16 bg-blue-600 rounded-full shadow-2xl flex items-center justify-center text-3xl relative overflow-hidden group"
+        className="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full shadow-2xl flex items-center justify-center text-3xl relative overflow-hidden group"
       >
-        <span className="absolute -top-2 -right-2 text-xl group-hover:rotate-12 transition-transform">🎅</span>
-        <span className="group-hover:scale-110 transition-transform">🧝‍♂️</span>
+        <span className="absolute -top-2 -right-2 text-xl group-hover:rotate-12 transition-transform">⚡</span>
+        <span className="group-hover:scale-110 transition-transform">{buddy.emoji}</span>
       </motion.button>
     </div>
   );

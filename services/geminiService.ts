@@ -942,12 +942,12 @@ const getFallbackSpeakingCard = (): SpeakingCard => {
   return FALLBACK_CARDS[idx];
 };
 
-export const askIELTSBuddy = async (message: string, lang: string = 'Russian'): Promise<string> => {
+export const askIELTSBuddy = async (message: string, lang: string = 'Russian', persona: string = ''): Promise<string> => {
   const response = await callWithModelFallback(
     (model) => ({
       model,
       contents: message,
-      config: { systemInstruction: `You are IELTS Buddy. Always reply in ${lang}.` },
+      config: { systemInstruction: `You are an IELTS preparation buddy chatbot.${persona ? ` Persona: ${persona}` : ''} Rules: ALWAYS answer the user's question first and helpfully, THEN briefly correct any English grammar/vocabulary mistakes they made (1-2 sentences max, only if there are real errors). Keep answers concise. Reply in ${lang}.` },
     }),
     'ielts-buddy'
   );
@@ -965,14 +965,14 @@ export const getReadingAnalysis = async (score: number, total: number, passage: 
   return response.text;
 };
 
-export const createLiveSpeakingSession = (callbacks: any) => {
+export const createLiveSpeakingSession = (callbacks: any, systemInstruction?: string) => {
   return ai.live.connect({
     model: 'gemini-2.5-flash-native-audio-preview-09-2025',
     callbacks,
     config: {
       responseModalities: [Modality.AUDIO],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } } },
-      systemInstruction: 'You are an IELTS examiner. Be strict and professional. If the student uses templates, call it out.',
+      systemInstruction: systemInstruction || 'You are an IELTS examiner. Be strict and professional. If the student uses templates, call it out.',
     }
   });
 };
