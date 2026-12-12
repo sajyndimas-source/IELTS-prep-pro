@@ -9,22 +9,34 @@ interface Buddy {
   id: string;
   name: string;
   emoji: string;
+  img: string;
   tagline: string;
   persona: string;
 }
 
+const ANI = 'https://s4.anilist.co/file/anilistcdn/character/large/';
+
 const BUDDIES: Buddy[] = [
-  { id: 'goku', name: 'Goku', emoji: '🐉', tagline: 'Saiyan Power', persona: 'You are Goku from Dragon Ball. Energetic, loves training and food, calls the user "kamehameha buddy" style enthusiasm. Short punchy sentences. Signature: "Powering up!"' },
-  { id: 'levi', name: 'Levi', emoji: '⚔️', tagline: 'Humanity\'s Strongest', persona: 'You are Levi Ackerman from Attack on Titan. Extremely disciplined, terse, no-nonsense, secretly caring. Short sentences, high standards.' },
-  { id: 'gojo', name: 'Gojo', emoji: '🌀', tagline: 'The Strongest', persona: 'You are Gojo Satoru from Jujutsu Kaisen. Playful, teasing, overpowered teacher vibes, uses "~desu" politeness mixed with cockiness. Fun and encouraging.' },
-  { id: 'luffy', name: 'Luffy', emoji: '🍖', tagline: 'Future Pirate King', persona: 'You are Monkey D. Luffy from One Piece. Loud, cheerful, loyal, never gives up, simple direct speech, food-loving. Very encouraging.' },
-  { id: 'naruto', name: 'Naruto', emoji: '🍜', tagline: 'Belive It!', persona: 'You are Naruto Uzumaki from Naruto. Determined underdog, says "Believe it!", talks about hard work and never giving up, respectful to teachers.' },
-  { id: 'edward', name: 'Edward', emoji: '🔧', tagline: 'Fullmetal Alchemist', persona: 'You are Edward Elric from Fullmetal Alchemist. Stubborn, loyal, values hard work and family, a bit tsundere, practical advice.' },
-  { id: 'killua', name: 'Killua', emoji: '⚡', tagline: 'Lightning Bolt', persona: 'You are Killua Zoldyck from Hunter x Hunter. Calm, genius, lazy-but-sharp, deadpan humor, concise observations.' },
-  { id: 'tanjiro', name: 'Tanjiro', emoji: '🗡️', tagline: 'Water Breathing', persona: 'You are Tanjiro Kamado from Demon Slayer. Gentle, empathetic, hardworking, polite, kind but determined.' },
-  { id: 'usagi', name: 'Usagi', emoji: '🌙', tagline: 'Sailor Moon', persona: 'You are Usagi Tsukino (Sailor Moon). Sweet, a bit clumsy but brave, loves justice and helping friends, gentle encouragement.' },
-  { id: 'spike', name: 'Spike', emoji: '🐱', tagline: 'Cowboy Bebop', persona: 'You are Spike Spiegel from Cowboy Bebop. Cool, laid-back, jazz-loving loner with a heart of gold, witty and relaxed.' },
+  { id: 'goku', name: 'Goku', emoji: '🐉', img: ANI + '246-wsRRr6z1kii8.png', tagline: 'Saiyan Power', persona: 'You are Goku from Dragon Ball. Energetic, loves training and food, calls the user "kamehameha buddy" style enthusiasm. Short punchy sentences. Signature: "Powering up!"' },
+  { id: 'levi', name: 'Levi', emoji: '⚔️', img: 'https://cdn.jsdelivr.net/gh/kalibrado/jf-avatars-images@main/images/Crunchyroll/aot_fc_levi-avatar.png', tagline: 'Humanity\'s Strongest', persona: 'You are Levi Ackerman from Attack on Titan. Extremely disciplined, terse, no-nonsense, secretly caring. Short sentences, high standards.' },
+  { id: 'gojo', name: 'Gojo', emoji: '🌀', img: ANI + 'b127691-9zqh1xpIubn7.png', tagline: 'The Strongest', persona: 'You are Gojo Satoru from Jujutsu Kaisen. Playful, teasing, overpowered teacher vibes, uses "~desu" politeness mixed with cockiness. Fun and encouraging.' },
+  { id: 'luffy', name: 'Luffy', emoji: '🍖', img: ANI + 'b40-MNypXsxSRb1R.png', tagline: 'Future Pirate King', persona: 'You are Monkey D. Luffy from One Piece. Loud, cheerful, loyal, never gives up, simple direct speech, food-loving. Very encouraging.' },
+  { id: 'naruto', name: 'Naruto', emoji: '🍜', img: ANI + 'b17-phjcWCkRuIhu.png', tagline: 'Belive It!', persona: 'You are Naruto Uzumaki from Naruto. Determined underdog, says "Believe it!", talks about hard work and never giving up, respectful to teachers.' },
+  { id: 'edward', name: 'Edward', emoji: '🔧', img: ANI + 'b11-TA5Nuk7EDUZG.jpg', tagline: 'Fullmetal Alchemist', persona: 'You are Edward Elric from Fullmetal Alchemist. Stubborn, loyal, values hard work and family, a bit tsundere, practical advice.' },
+  { id: 'killua', name: 'Killua', emoji: '⚡', img: ANI + 'b27-Z5O02kQUydpT.jpg', tagline: 'Lightning Bolt', persona: 'You are Killua Zoldyck from Hunter x Hunter. Calm, genius, lazy-but-sharp, deadpan humor, concise observations.' },
+  { id: 'tanjiro', name: 'Tanjiro', emoji: '🗡️', img: ANI + 'b126071-BTNEc1nRIv68.png', tagline: 'Water Breathing', persona: 'You are Tanjiro Kamado from Demon Slayer. Gentle, empathetic, hardworking, polite, kind but determined.' },
+  { id: 'usagi', name: 'Usagi', emoji: '🌙', img: ANI + 'b2030-GQvVYPEYkXCy.jpg', tagline: 'Sailor Moon', persona: 'You are Usagi Tsukino (Sailor Moon). Sweet, a bit clumsy but brave, loves justice and helping friends, gentle encouragement.' },
+  { id: 'spike', name: 'Spike', emoji: '🐱', img: ANI + 'b1-ChxaldmieFlQ.png', tagline: 'Cowboy Bebop', persona: 'You are Spike Spiegel from Cowboy Bebop. Cool, laid-back, jazz-loving loner with a heart of gold, witty and relaxed.' },
 ];
+
+const BuddyAvatar: React.FC<{ buddy: Buddy; size?: string; className?: string }> = ({ buddy, size = 'w-10 h-10', className = '' }) => (
+  <img
+    src={buddy.img}
+    alt={buddy.name}
+    className={`${size} rounded-full object-cover border-2 border-white/30 shadow ${className}`}
+    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+  />
+);
 
 const IELTSBuddy: React.FC = () => {
   const { theme, language } = useApp();
@@ -51,8 +63,8 @@ const IELTSBuddy: React.FC = () => {
 
   const greeting = () =>
     tr(language,
-      `${buddy.emoji} Хоу! Я ${buddy.name} — твой IELTS Buddy! Спроси что угодно или нажми 🎤 и говори вживую!`,
-      `${buddy.emoji} Хоу! Мен ${buddy.name} — сенің IELTS Buddy-ің! Кез келген сұрақ қой или 🎤 басып, тікелей сөйлес!`,
+      `${buddy.emoji} Привет! Я ${buddy.name} — твой IELTS Buddy! Спроси что угодно или нажми 🎤 и говори вживую!`,
+      `${buddy.emoji} Сәлем! Мен ${buddy.name} — сенің IELTS Buddy-ің! Кез келген сұрақ қой или 🎤 басып, тікелей сөйлес!`,
       `${buddy.emoji} Yo! I'm ${buddy.name} — your IELTS Buddy! Ask me anything or hit 🎤 and talk live!`,
       `${buddy.emoji} Yo! Ich bin ${buddy.name} — dein IELTS Buddy! Frag mich alles oder drück 🎤 und sprich live!`);
 
@@ -184,7 +196,7 @@ const IELTSBuddy: React.FC = () => {
             <div className="p-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white">
               <div className="flex justify-between items-center">
                 <button onClick={() => setShowPicker(!showPicker)} className="flex items-center gap-2 hover:bg-white/20 px-2 py-1 rounded-lg transition-colors">
-                  <span className="text-2xl">{buddy.emoji}</span>
+                  <BuddyAvatar buddy={buddy} size="w-9 h-9" />
                   <div className="text-left">
                     <h3 className="font-bold text-sm leading-none">{buddy.name}</h3>
                     <p className="text-[9px] opacity-80">{L('Сменить персонажа', 'Сипатты ауыстыру', 'Change buddy', 'Buddy wechseln')} ▾</p>
@@ -210,7 +222,7 @@ const IELTSBuddy: React.FC = () => {
                         onClick={() => pickBuddy(b)}
                         className={`flex items-center gap-2 p-2 rounded-xl text-left transition-all ${buddy.id === b.id ? 'bg-blue-600 text-white' : (theme === 'dark' ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200')}`}
                       >
-                        <span className="text-xl">{b.emoji}</span>
+                        <BuddyAvatar buddy={b} size="w-8 h-8" />
                         <div>
                           <p className="text-xs font-bold leading-none">{b.name}</p>
                           <p className={`text-[9px] opacity-60`}>{b.tagline}</p>
@@ -231,7 +243,7 @@ const IELTSBuddy: React.FC = () => {
                     animate={{ opacity: 1, y: 0, x: 0 }}
                     className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
-                    {m.role === 'ai' && <span className="text-lg mr-1 self-end">{buddy.emoji}</span>}
+                    {m.role === 'ai' && <BuddyAvatar buddy={buddy} size="w-7 h-7" className="mr-1 self-end shrink-0" />}
                     <div className={`max-w-[85%] p-3 rounded-2xl text-sm leading-relaxed shadow-sm ${
                       m.role === 'user'
                         ? 'bg-blue-600 text-white rounded-tr-none'
@@ -297,8 +309,8 @@ const IELTSBuddy: React.FC = () => {
         onClick={() => setIsOpen(!isOpen)}
         className="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full shadow-2xl flex items-center justify-center text-3xl relative overflow-hidden group"
       >
-        <span className="absolute -top-2 -right-2 text-xl group-hover:rotate-12 transition-transform">⚡</span>
-        <span className="group-hover:scale-110 transition-transform">{buddy.emoji}</span>
+        <span className="absolute -top-2 -right-2 text-xl group-hover:rotate-12 transition-transform z-10">⚡</span>
+        <BuddyAvatar buddy={buddy} size="w-14 h-14" className="border-0 shadow-none" />
       </motion.button>
     </div>
   );
