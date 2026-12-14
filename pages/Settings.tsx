@@ -70,6 +70,9 @@ const Settings: React.FC = () => {
                     <BuddyAvatar buddy={b} size="w-14 h-14 mx-auto mb-2" />
                     <p className="font-black text-sm">{b.name}</p>
                     <p className={`text-[10px] mt-0.5 ${buddyId === b.id ? 'text-blue-100' : 'opacity-50'}`}>{b.tagline}</p>
+                    <p className={`text-[9px] font-black uppercase tracking-wide mt-1 ${b.trait === 'brusque' ? 'text-red-400' : b.trait === 'sarcastic' ? 'text-yellow-400' : 'text-green-400'}`}>
+                      {b.trait === 'brusque' ? L('Резкий', 'Қатаң', 'Brusque', 'Kantig') : b.trait === 'sarcastic' ? L('Саркастичный', 'Сарказмды', 'Sarcastic', 'Sarkastisch') : L('Добрый', 'Жақсы', 'Kind', 'Herzlich')}
+                    </p>
                     {buddyId === b.id && <p className="text-[10px] font-black mt-1">✓ {L('Выбран', 'Таңдалды', 'Selected', 'Ausgewählt')}</p>}
                   </button>
                 ))}
