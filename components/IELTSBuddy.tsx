@@ -60,6 +60,24 @@ const IELTSBuddy: React.FC = () => {
   const nextStartTimeRef = useRef(0);
   const buddyRef = useRef(buddy);
   buddyRef.current = buddy;
+  const [replyLang, setReplyLang] = useState<string | null>(null);
+  const replyLangRef = useRef(replyLang);
+  replyLangRef.current = replyLang;
+
+  const LANG_SWITCH: [RegExp, string | null][] = [
+    [/\b(speak|reply|answer|respond|switch|chat|talk)\b[^.!?]*\benglish\b|\benglish\b[^.!?]*\bplease\b|на английском|по-английски|говори по-английски|отвечай на английском|перейди на английский/i, 'English'],
+    [/\b(speak|reply|answer|respond|switch|chat|talk)\b[^.!?]*\brussian\b|на русском|по-русски|говори по-русски|отвечай на русском|перейди на русский/i, 'Russian'],
+    [/\b(speak|reply|answer|respond|switch|chat|talk)\b[^.!?]*\b(kazakh|kazakhstani)\b|на казахском|қазақша|қазақ тілінде|auf kasachisch/i, 'Kazakh'],
+    [/\b(speak|reply|answer|respond|switch|chat|talk)\b[^.!?]*\bgerman\b|на немецком|по-немецки|auf deutsch/i, 'German'],
+    [/язык интерфейса|interface language|ui language|default language|как раньше|верни язык/i, null],
+  ];
+
+  const langConfirm = (lang: string | null) =>
+    lang === 'English' ? '🗣️ Got it — I will reply in English from now on!'
+    : lang === 'Russian' ? '🗣️ Понял — теперь отвечаю на русском!'
+    : lang === 'Kazakh' ? '🗣️ Түсіндім — енді қазақша жауап беремін!'
+    : lang === 'German' ? '🗣️ Verstanden — ich antworte ab jetzt auf Deutsch!'
+    : `${buddyRef.current.emoji} ${L('OK — вернулся на язык интерфейса', 'OK — интерфейс тіліне оралдым', 'OK — back to the interface language', 'OK — zurück zur Sprache der Oberfläche')}`;
 
   const greeting = () =>
     tr(language,
@@ -96,7 +114,8 @@ const IELTSBuddy: React.FC = () => {
     `2) AFTER answering, briefly correct any English mistakes they made — max 2 sentences, only real errors, gently. ` +
     `3) Keep spoken replies short (1-3 sentences) since this is voice. ` +
     `4) You can ask follow-up questions to keep the conversation going. ` +
-    `Speak English naturally with character flavor.`;
+    `5) The user may switch your reply language by command — follow the CURRENT reply language. ` +
+    `Speak ${replyLangRef.current || langName(language)} naturally with character flavor.`;
 
   const startLive = async () => {
     setIsConnecting(true);
@@ -166,9 +185,17 @@ const IELTSBuddy: React.FC = () => {
     const userMsg = input;
     setInput('');
     setMessages(prev => [...prev, { role: 'user', text: userMsg }]);
+
+    const switchMatch = LANG_SWITCH.find(([re]) => re.test(userMsg));
+    if (switchMatch) {
+      setReplyLang(switchMatch[1]);
+      setMessages(prev => [...prev, { role: 'ai', text: langConfirm(switchMatch[1]) }]);
+      return;
+    }
+
     setLoading(true);
     try {
-      const aiResponse = await askIELTSBuddy(userMsg, langName(language), buddy.persona);
+      const aiResponse = await askIELTSBuddy(userMsg, replyLang || langName(language), buddy.persona);
       setMessages(prev => [...prev, { role: 'ai', text: aiResponse }]);
     } catch (err) {
       setMessages(prev => [...prev, { role: 'ai', text: L('Ой, что-то пошло не так. Попробуй еще раз!', 'Ой, қате кетті. Қайталап көріңіз!', 'Oops, something went wrong. Try again!', 'Hoppla, etwas ist schiefgelaufen. Versuch es nochmal!') }]);
@@ -205,6 +232,7 @@ const IELTSBuddy: React.FC = () => {
                 <button onClick={() => { stopLive(); setIsOpen(false); }} className="hover:bg-white/20 p-1 rounded-lg">✕</button>
               </div>
               {isLive && <p className="text-[10px] mt-2 text-green-300 font-bold animate-pulse">● {L('Голосовой режим активен', 'Дауыс режимі белсенді', 'Voice mode active', 'Sprachmodus aktiv')}</p>}
+              {replyLang && <p className="text-[10px] mt-1 text-yellow-300 font-bold">🗣 {L('Отвечает на', 'Жауап тілі', 'Replies in', 'Antwortet auf')}: {replyLang}</p>}
             </div>
 
             <AnimatePresence>
