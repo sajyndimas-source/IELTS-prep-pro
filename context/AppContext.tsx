@@ -112,10 +112,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loadProgress = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase.from('user_progress').select('data').eq('user_id', user.id).maybeSingle();
-    if (!data?.data) return;
+    const cloudData = data?.data || {};
+    const hasCloudData = Object.values(cloudData).some(v => v);
     for (const k of PROGRESS_KEYS) {
-      const v = data.data[k];
-      if (v) localStorage.setItem(`${k}_${userKey}`, v);
+      const v = cloudData[k];
+      if (v) {
+        localStorage.setItem(`${k}_${userKey}`, v);
+      } else if (!hasCloudData) {
+        // Cloud is source of truth: no cloud data means fresh account -> wipe stale local leftovers.
+        localStorage.removeItem(`${k}_${userKey}`);
+      }
     }
   }, [user, userKey]);
 
