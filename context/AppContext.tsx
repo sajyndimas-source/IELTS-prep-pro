@@ -77,6 +77,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUser(mapProfile(s.user, profile));
   }, []);
 
+  // One-time cleanup of legacy fake-auth keys so old shared progress never leaks into real accounts.
+  useEffect(() => {
+    ['user', 'auth', 'diagnosticResult', 'unknownVocab', 'examResults'].forEach(k => localStorage.removeItem(k));
+  }, []);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
@@ -96,7 +101,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!user) return;
     const data: Record<string, string | null> = {};
     for (const k of PROGRESS_KEYS) {
-      data[k] = localStorage.getItem(`${k}_${userKey}`) || localStorage.getItem(k);
+      data[k] = localStorage.getItem(`${k}_${userKey}`);
     }
     await supabase.from('user_progress').upsert(
       { user_id: user.id, data, updated_at: new Date().toISOString() },

@@ -9,7 +9,7 @@ const Dashboard: React.FC = () => {
   const [stats, setStats] = useState({ band: '—', completed: 0 });
 
   useEffect(() => {
-    const savedResult = localStorage.getItem(`diagnosticResult_${userKey}`) || localStorage.getItem('diagnosticResult');
+    const savedResult = localStorage.getItem(`diagnosticResult_${userKey}`);
     if (savedResult) {
       try {
         const parsed = JSON.parse(savedResult);

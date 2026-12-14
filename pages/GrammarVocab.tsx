@@ -14,7 +14,7 @@ const GrammarVocab: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [unknownWords, setUnknownWords] = useState<VocabItem[]>(() => {
-    try { return JSON.parse(localStorage.getItem(`unknownVocab_${userKey}`) || localStorage.getItem('unknownVocab') || '[]'); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem(`unknownVocab_${userKey}`) || '[]'); } catch { return []; }
   });
 
   useEffect(() => {
