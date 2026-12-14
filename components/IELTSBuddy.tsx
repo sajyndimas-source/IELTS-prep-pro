@@ -212,14 +212,14 @@ const IELTSBuddy: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-8 right-8 z-[100]">
+    <div className="fixed bottom-24 lg:bottom-8 right-4 lg:right-8 z-[80]">
       <AnimatePresence>
         {isOpen && (
           <motion.div
             initial={{ opacity: 0, scale: 0.8, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            className={`mb-4 w-80 md:w-96 h-[560px] flex flex-col rounded-[2rem] border shadow-2xl overflow-hidden ${theme === 'dark' ? 'bg-[#1e293b] border-slate-700' : 'bg-white border-slate-200'}`}
+            className={`mb-4 w-80 max-w-[calc(100vw-2rem)] md:w-96 h-[70vh] lg:h-[560px] flex flex-col rounded-[2rem] border shadow-2xl overflow-hidden ${theme === 'dark' ? 'bg-[#1e293b] border-slate-700' : 'bg-white border-slate-200'}`}
           >
             <div className="p-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white">
               <div className="flex justify-between items-center">

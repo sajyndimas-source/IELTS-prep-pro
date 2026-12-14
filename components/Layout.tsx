@@ -279,7 +279,22 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
       </header>
 
-      <main className="flex-1 pt-16 md:pt-20 overflow-hidden relative">
+      <nav className={`lg:hidden fixed bottom-0 left-0 right-0 z-[90] backdrop-blur-md border-t ${theme === 'dark' ? 'bg-[#0f172a]/95 border-slate-800' : 'bg-white/95 border-blue-100'}`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="flex justify-around items-center h-16">
+          {mainLinks.map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              className={`flex flex-col items-center gap-0.5 flex-1 py-2 text-[10px] font-black transition-all ${location.pathname === link.path ? 'text-blue-500' : 'opacity-50'}`}
+            >
+              <span className="text-xl leading-none">{link.icon}</span>
+              {link.name}
+            </Link>
+          ))}
+        </div>
+      </nav>
+
+      <main className="flex-1 pt-16 md:pt-20 pb-20 lg:pb-0 overflow-hidden relative">
         <AnimatePresence mode="wait">
           <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="min-h-full">
             {children}
