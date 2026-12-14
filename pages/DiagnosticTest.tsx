@@ -310,6 +310,7 @@ const ListeningExam: React.FC<{ onDone: (d: any) => void; theme: string; languag
 const WritingExam: React.FC<{ onDone: (d: any) => void; theme: string; language: any; L: any }> = ({ onDone, theme, language, L }) => {
   const [t1, setT1] = useState<any>(null);
   const [t2, setT2] = useState<any>(null);
+  const [wsub, setWsub] = useState(0);
   const [e1, setE1] = useState('');
   const [e2, setE2] = useState('');
   const [checking, setChecking] = useState(false);
@@ -328,6 +329,8 @@ const WritingExam: React.FC<{ onDone: (d: any) => void; theme: string; language:
     generateWritingTopic('Task 1').then(t => { if (!c) setT1(t); }).catch(() => {});
     return () => { c = true; };
   }, []);
+
+  useEffect(() => { if (wsub === 1) ensureT2(); }, [wsub]);
 
   const finish = async () => {
     setChecking(true);
@@ -349,39 +352,41 @@ const WritingExam: React.FC<{ onDone: (d: any) => void; theme: string; language:
   return (
     <div>
       <div className="flex justify-end mb-4"><Timer seconds={3600} onEnd={finish} label="Writing" theme={theme} /></div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className={`rounded-3xl border p-6 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
-          <p className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-2">Task 1 · {L('150+ слов', '150+ сөз', '150+ words', '150+ Wörter')}</p>
-          <p className="font-bold text-sm mb-3">{t1.prompt}</p>
-          {t1.chartType && <div className="mb-4"><Task1Chart chartType={t1.chartType} xLabels={t1.xLabels} series={t1.series} pieData={t1.pieData} columns={t1.columns} rows={t1.rows} theme={theme} /></div>}
-          <textarea value={e1} onChange={(e) => setE1(e.target.value)}
-            placeholder={L('Task 1 ответ (150+ слов)...', 'Task 1 жауабы (150+ сөз)...', 'Task 1 answer (150+ words)...', 'Task-1-Antwort (150+ Wörter)...')}
-            className={`w-full h-64 p-4 rounded-2xl border outline-none text-sm leading-relaxed resize-none ${theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} />
-          <p className="text-[10px] opacity-50 mt-1">{e1.trim().split(/\s+/).filter(Boolean).length} {L('слов', 'сөз', 'words', 'Wörter')}</p>
+      <div className={`rounded-3xl border p-6 max-w-3xl mx-auto ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
+        <p className={`text-[10px] font-black uppercase tracking-widest mb-2 ${wsub === 0 ? 'text-blue-500' : 'text-purple-500'}`}>
+          {wsub === 0 ? `Task 1 · ${L('150+ слов', '150+ сөз', '150+ words', '150+ Wörter')}` : `Task 2 · ${L('250+ слов', '250+ сөз', '250+ words', '250+ Wörter')}`}
+        </p>
+        {wsub === 0 ? (
+          <>
+            <p className="font-bold text-sm mb-3">{t1.prompt}</p>
+            {t1.chartType && <div className="mb-4"><Task1Chart chartType={t1.chartType} xLabels={t1.xLabels} series={t1.series} pieData={t1.pieData} columns={t1.columns} rows={t1.rows} theme={theme} /></div>}
+            <textarea value={e1} onChange={(e) => setE1(e.target.value)}
+              placeholder={L('Task 1 ответ (150+ слов)...', 'Task 1 жауабы (150+ сөз)...', 'Task 1 answer (150+ words)...', 'Task-1-Antwort (150+ Wörter)...')}
+              className={`w-full h-80 p-4 rounded-2xl border outline-none text-sm leading-relaxed resize-none ${theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} />
+            <p className="text-[10px] opacity-50 mt-1">{e1.trim().split(/\s+/).filter(Boolean).length} {L('слов', 'сөз', 'words', 'Wörter')} · ~20 {L('мин', 'мин', 'min', 'Min')}</p>
+          </>
+        ) : t2 ? (
+          <>
+            <p className="font-bold text-sm mb-3">{t2.prompt}</p>
+            <textarea value={e2} onChange={(e) => setE2(e.target.value)}
+              placeholder={L('Task 2 эссе (250+ слов)...', 'Task 2 эссе (250+ сөз)...', 'Task 2 essay (250+ words)...', 'Task-2-Aufsatz (250+ Wörter)...')}
+              className={`w-full h-80 p-4 rounded-2xl border outline-none text-sm leading-relaxed resize-none ${theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} />
+            <p className="text-[10px] opacity-50 mt-1">{e2.trim().split(/\s+/).filter(Boolean).length} {L('слов', 'сөз', 'words', 'Wörter')} · ~40 {L('мин', 'мин', 'min', 'Min')}</p>
+          </>
+        ) : (
+          <div className="h-80 rounded-2xl border-2 border-dashed border-purple-500/40 flex flex-col items-center justify-center gap-2 text-purple-500 font-black">
+            {t2Loading ? '⏳ ' + L('Генерация темы...', 'Тақырып жасалуда...', 'Generating topic...', 'Thema wird erstellt...') : L('Загрузка темы Task 2...', 'Task 2 тақырыбы жүктелуде...', 'Loading Task 2 topic...', 'Task-2-Thema wird geladen...')}
+          </div>
+        )}
+        <div className="flex gap-3 mt-6">
+          {wsub > 0 && <button onClick={() => setWsub(0)} className="flex-1 py-4 rounded-2xl font-black border border-slate-500/20">← {L('Назад к Task 1', 'Task 1-ге оралу', 'Back to Task 1', 'Zurück zu Task 1')}</button>}
+          {wsub === 0
+            ? <button onClick={() => setWsub(1)} className="flex-1 py-4 rounded-2xl font-black bg-blue-600 text-white">{L('К Task 2 →', 'Task 2-ге →', 'To Task 2 →', 'Zu Task 2 →')}</button>
+            : <button onClick={finish} disabled={checking || !t2}
+              className="flex-1 py-4 rounded-2xl font-black bg-green-600 text-white disabled:opacity-50">
+              {checking ? L('AI проверяет...', 'AI тексеруде...', 'AI is marking...', 'KI bewertet...') : L('Завершить Writing ✅', 'Writing аяқтау ✅', 'Finish Writing ✅', 'Writing beenden ✅')}
+            </button>}
         </div>
-        <div className={`rounded-3xl border p-6 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
-          <p className="text-[10px] font-black text-purple-500 uppercase tracking-widest mb-2">Task 2 · {L('250+ слов', '250+ сөз', '250+ words', '250+ Wörter')}</p>
-          {t2 ? (
-            <>
-              <p className="font-bold text-sm mb-3">{t2.prompt}</p>
-              <textarea value={e2} onChange={(e) => setE2(e.target.value)} onFocus={ensureT2}
-                placeholder={L('Task 2 эссе (250+ слов)...', 'Task 2 эссе (250+ сөз)...', 'Task 2 essay (250+ words)...', 'Task-2-Aufsatz (250+ Wörter)...')}
-                className={`w-full h-64 p-4 rounded-2xl border outline-none text-sm leading-relaxed resize-none ${theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} />
-              <p className="text-[10px] opacity-50 mt-1">{e2.trim().split(/\s+/).filter(Boolean).length} {L('слов', 'сөз', 'words', 'Wörter')}</p>
-            </>
-          ) : (
-            <button onClick={ensureT2} disabled={t2Loading}
-              className="w-full h-64 rounded-2xl border-2 border-dashed border-purple-500/40 flex flex-col items-center justify-center gap-2 text-purple-500 font-black hover:bg-purple-500/10 transition-all">
-              {t2Loading ? '⏳' : '✨'} {t2Loading ? L('Генерация темы...', 'Тақырып жасалуда...', 'Generating topic...', 'Thema wird erstellt...') : L('Получить тему Task 2', 'Task 2 тақырыбын алу', 'Get Task 2 topic', 'Task-2-Thema holen')}
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="flex justify-center mt-6">
-        <button onClick={finish} disabled={checking}
-          className="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-lg hover:bg-blue-700 disabled:opacity-50">
-          {checking ? L('AI проверяет...', 'AI тексеруде...', 'AI is marking...', 'KI bewertet...') : L('Завершить Writing 📝', 'Writing аяқтау 📝', 'Finish Writing 📝', 'Writing beenden 📝')}
-        </button>
       </div>
     </div>
   );
