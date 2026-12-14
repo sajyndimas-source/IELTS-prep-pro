@@ -36,7 +36,7 @@ const ListeningPractice: React.FC = () => {
         .then(setAudio)
         .catch((e) => {
           console.error(e);
-          alert(L('Не удалось сгенерировать аудио. Попробуйте еще раз.', 'Аудио жасау мүмкін болмады. Қайталап көріңіз.', 'Failed to generate audio. Please try again.', 'Audio konnte nicht erstellt werden. Bitte erneut versuchen.'));
+          setAudio(null); // fall back to browser speechSynthesis on play
         })
         .finally(() => setAudioLoading(false));
     } catch (e) {
@@ -48,10 +48,22 @@ const ListeningPractice: React.FC = () => {
   };
 
   const playAudio = async () => {
-    if (!audio || audioLoading) return;
+    if (audioLoading) return;
     if (isPlaying) {
       sourceRef.current?.stop();
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
       setIsPlaying(false);
+      return;
+    }
+    if (!audio || !task) {
+      // Browser TTS fallback when Gemini audio is unavailable
+      if (!task || !('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      setIsPlaying(true);
+      const u = new SpeechSynthesisUtterance(task.transcript);
+      u.lang = 'en-US'; u.rate = 0.95;
+      u.onend = () => setIsPlaying(false);
+      speechSynthesis.speak(u);
       return;
     }
     if (!audioContextRef.current) {
