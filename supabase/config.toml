@@ -1,0 +1,7 @@
+project_id = "ielts-prep-pro"
+
+[functions.gemini-proxy]
+verify_jwt = true
+
+[functions.gemini-live]
+verify_jwt = false
