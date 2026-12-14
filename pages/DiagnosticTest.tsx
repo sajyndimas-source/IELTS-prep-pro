@@ -5,8 +5,9 @@ import { useApp } from '../context/AppContext';
 import { tr, langName } from '../utils/i18n';
 import {
   generateReadingTask, generateListeningTask, generateWritingTopic,
-  getWritingFeedback, generateSpeakingCard
+  getWritingFeedback, generateSpeakingCard, generateSpeech
 } from '../services/geminiService';
+import { decode, decodeAudioData } from '../services/audioUtils';
 import Task1Chart from '../components/Task1Chart';
 import { ReadingTask, ListeningTask } from '../types';
 
@@ -234,29 +235,78 @@ const ListeningExam: React.FC<{ onDone: (d: any) => void; theme: string; languag
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [genError, setGenError] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [audioData, setAudioData] = useState<({ data: string; mimeType: string } | null)[]>([null, null, null]);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
   const t = subs[sub];
+
+  const stopAudio = useCallback(() => {
+    sourceRef.current?.stop();
+    sourceRef.current = null;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    setPlaying(false);
+  }, []);
 
   useEffect(() => {
     if (subs[sub] || genError) return;
     let cancelled = false;
     generateListeningTask(DIFFS[sub])
-      .then(task => { if (!cancelled) setSubs(prev => { const n = [...prev]; n[sub] = task; return n; }); })
+      .then(task => {
+        if (cancelled) return;
+        setSubs(prev => { const n = [...prev]; n[sub] = task; return n; });
+        generateSpeech(task.transcript, task.isDialogue, DIFFS[sub])
+          .then(a => { if (!cancelled) setAudioData(prev => { const n = [...prev]; n[sub] = a; return n; }); })
+          .catch(() => {});
+      })
       .catch(() => { if (!cancelled) setGenError(true); });
     return () => { cancelled = true; };
   }, [sub, subs, genError]);
 
-  const retry = () => { setGenError(false); setSubs(prev => { const n = [...prev]; n[sub] = null; return n; }); };
+  const retry = () => {
+    stopAudio();
+    setGenError(false);
+    setSubs(prev => { const n = [...prev]; n[sub] = null; return n; });
+    setAudioData(prev => { const n = [...prev]; n[sub] = null; return n; });
+  };
 
-  const playSection = (t: ListeningTask) => {
+  const playSection = async (task: ListeningTask, idx: number) => {
+    if (playing) { stopAudio(); return; }
+    const a = audioData[idx];
+    if (a) {
+      try {
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') await ctx.resume();
+        const bytes = decode(a.data);
+        const isPcm = /pcm|l16/i.test(a.mimeType);
+        const buffer = isPcm
+          ? await decodeAudioData(bytes, ctx, 24000, 1)
+          : await ctx.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.onended = () => setPlaying(false);
+        source.start(0);
+        sourceRef.current = source;
+        setPlaying(true);
+        return;
+      } catch { /* fall through to browser TTS */ }
+    }
     if (!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
     setPlaying(true);
-    const u = new SpeechSynthesisUtterance(t.transcript);
+    const u = new SpeechSynthesisUtterance(task.transcript);
     u.lang = 'en-US'; u.rate = 0.95;
+    // Prefer a different English voice per section for variety
+    const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en'));
+    if (voices.length) u.voice = voices[idx % voices.length];
     u.onend = () => setPlaying(false);
     speechSynthesis.speak(u);
   };
-  useEffect(() => () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); }, []);
+  useEffect(() => () => { stopAudio(); }, [stopAudio]);
+  useEffect(() => { stopAudio(); }, [sub, stopAudio]);
 
   const finish = useCallback(() => {
     let correct = 0, total = 0;
@@ -289,7 +339,7 @@ const ListeningExam: React.FC<{ onDone: (d: any) => void; theme: string; languag
             <p className="text-[10px] text-blue-500 font-black uppercase tracking-widest mt-1">Listening — {L('Секция', 'Бөлім', 'Section', 'Abschnitt')} {sub + 1} / 3 · {L('Вопросы', 'Сұрақтар', 'Questions', 'Fragen')} {offset + 1}–{offset + t.questions.length}</p>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => playSection(t)} className={`px-5 py-3 rounded-xl font-black text-sm ${playing ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'}`}>
+            <button onClick={() => playSection(t, sub)} className={`px-5 py-3 rounded-xl font-black text-sm ${playing ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'}`}>
               {playing ? '⏹ ' + L('Стоп', 'Тоқтату', 'Stop', 'Stopp') : '▶ ' + L('Слушать запись', 'Жазбаны тыңдау', 'Play recording', 'Aufnahme abspielen')}
             </button>
             {sub < 2 && <button onClick={() => { speechSynthesis.cancel(); setPlaying(false); setSub(sub + 1); }} className="px-5 py-3 rounded-xl font-black text-sm bg-slate-600 text-white">{L('Следующая →', 'Келесі →', 'Next →', 'Weiter →')}</button>}
