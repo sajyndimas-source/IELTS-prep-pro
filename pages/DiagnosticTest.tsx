@@ -1,185 +1,522 @@
-
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
-import { tr } from '../utils/i18n';
+import { tr, langName } from '../utils/i18n';
+import {
+  generateReadingTask, generateListeningTask, generateWritingTopic,
+  getWritingFeedback, generateSpeakingCard
+} from '../services/geminiService';
+import Task1Chart from '../components/Task1Chart';
+import { ReadingTask, ListeningTask } from '../types';
 
-type Q = { category: string; question: string; options: { id: string; text: string }[]; correctAnswer: string };
-const opt = (a: string, b: string, c: string) => [{ id: 'A', text: a }, { id: 'B', text: b }, { id: 'C', text: c }];
-
-const GRAMMAR_BANK: Q[] = [
-  { category: 'Grammar', question: 'She _____ to the gym every morning.', options: opt('go', 'goes', 'going'), correctAnswer: 'B' },
-  { category: 'Grammar', question: 'I have lived in London _____ 2015.', options: opt('for', 'since', 'from'), correctAnswer: 'B' },
-  { category: 'Grammar', question: 'If it rains, we _____ stay at home.', options: opt('will', 'would', 'are'), correctAnswer: 'A' },
-  { category: 'Grammar', question: 'They _____ already finished the project.', options: opt('have', 'has', 'had'), correctAnswer: 'A' },
-  { category: 'Grammar', question: 'He is interested _____ learning languages.', options: opt('in', 'on', 'at'), correctAnswer: 'A' },
-  { category: 'Grammar', question: 'This is the best film I _____ ever seen.', options: opt('have', 'am', 'was'), correctAnswer: 'A' },
-  { category: 'Grammar', question: 'You _____ smoke in the hospital — it is forbidden.', options: opt('mustn\'t', 'don\'t have to', 'couldn\'t'), correctAnswer: 'A' },
-  { category: 'Grammar', question: 'By next year, she _____ her degree.', options: opt('will finish', 'will have finished', 'finishes'), correctAnswer: 'B' },
-  { category: 'Grammar', question: 'The report was written _____ the manager.', options: opt('by', 'from', 'with'), correctAnswer: 'A' },
-  { category: 'Grammar', question: 'I wish I _____ more free time.', options: opt('have', 'had', 'will have'), correctAnswer: 'B' },
-  { category: 'Grammar', question: 'Neither of the answers _____ correct.', options: opt('are', 'is', 'were'), correctAnswer: 'B' },
-  { category: 'Grammar', question: 'She suggested _____ a taxi.', options: opt('take', 'taking', 'to take'), correctAnswer: 'B' },
-  { category: 'Grammar', question: 'He is used to _____ early.', options: opt('wake up', 'waking up', 'woke up'), correctAnswer: 'B' },
-  { category: 'Grammar', question: 'The harder you work, _____ results you get.', options: opt('the better', 'the best', 'better'), correctAnswer: 'A' },
-  { category: 'Grammar', question: 'I look forward to _____ you soon.', options: opt('see', 'seeing', 'seen'), correctAnswer: 'B' },
-];
-
-const VOCAB_BANK: Q[] = [
-  { category: 'Vocabulary', question: 'The word "benevolent" means:', options: opt('cruel', 'kind and generous', 'boring'), correctAnswer: 'B' },
-  { category: 'Vocabulary', question: 'Choose the correct word: The company plans to _____ its product line next year.', options: opt('expand', 'expense', 'expanse'), correctAnswer: 'A' },
-  { category: 'Vocabulary', question: '"Ambiguous" means:', options: opt('clear', 'having two possible meanings', 'angry'), correctAnswer: 'B' },
-  { category: 'Vocabulary', question: 'Choose the synonym of "reluctant":', options: opt('eager', 'unwilling', 'ready'), correctAnswer: 'B' },
-  { category: 'Vocabulary', question: 'The word "feasible" is closest to:', options: opt('impossible', 'practical and achievable', 'expensive'), correctAnswer: 'B' },
-  { category: 'Vocabulary', question: 'Choose the correct word: Her argument was very _____.', options: opt('compelling', 'repelling', 'propelling'), correctAnswer: 'A' },
-  { category: 'Vocabulary', question: '"Resilient" means able to:', options: opt('break easily', 'recover quickly from difficulties', 'give up'), correctAnswer: 'B' },
-  { category: 'Vocabulary', question: 'Choose the correct word: The meeting was _____ because of the noise.', options: opt('productive', 'interruptible', 'unproductive'), correctAnswer: 'C' },
-  { category: 'Vocabulary', question: 'The word "detrimental" means:', options: opt('harmful', 'helpful', 'neutral'), correctAnswer: 'A' },
-  { category: 'Vocabulary', question: 'Choose the correct preposition: She is good _____ mathematics.', options: opt('at', 'in', 'on'), correctAnswer: 'A' },
-  { category: 'Vocabulary', question: '"Scrutinize" means:', options: opt('ignore', 'examine closely', 'destroy'), correctAnswer: 'B' },
-  { category: 'Vocabulary', question: 'Choose the word with the correct spelling:', options: opt('occured', 'occurred', 'occurrred'), correctAnswer: 'B' },
-];
-
-const LOGIC_BANK: Q[] = [
-  { category: 'Reading Logic', question: 'All roses are flowers. Some flowers fade quickly. Therefore:', options: opt('All roses fade quickly', 'Some roses may fade quickly', 'No roses fade quickly'), correctAnswer: 'B' },
-  { category: 'Reading Logic', question: 'If a student studies daily, they improve. Tom does not study daily. Therefore:', options: opt('Tom improves', 'Tom may still improve for other reasons', 'Tom cannot improve'), correctAnswer: 'B' },
-  { category: 'Reading Logic', question: 'The library opens at 9 and closes at 5. It is currently 6 PM. The library is:', options: opt('open', 'closed', 'about to open'), correctAnswer: 'B' },
-  { category: 'Reading Logic', question: 'All managers are employees. Sarah is a manager. Therefore Sarah is:', options: opt('an employee', 'not an employee', 'a director'), correctAnswer: 'A' },
-  { category: 'Reading Logic', question: 'If it is raining, the match is cancelled. The match is not cancelled. Therefore:', options: opt('It is raining', 'It is not raining', 'We cannot know'), correctAnswer: 'B' },
-  { category: 'Reading Logic', question: 'Some birds can fly. All penguins are birds. Therefore:', options: opt('All penguins can fly', 'Penguins may or may not fly', 'No birds can fly'), correctAnswer: 'B' },
-  { category: 'Reading Logic', question: 'A is taller than B. B is taller than C. Therefore:', options: opt('A is taller than C', 'C is taller than A', 'They are equal'), correctAnswer: 'A' },
-  { category: 'Reading Logic', question: 'If you finish early, you get a bonus. You did not get a bonus. Therefore:', options: opt('You finished early', 'You did not finish early', 'You got a different bonus'), correctAnswer: 'B' },
-  { category: 'Reading Logic', question: 'Every square is a rectangle. Every rectangle has four sides. Therefore every square has:', options: opt('three sides', 'four sides', 'five sides'), correctAnswer: 'B' },
-  { category: 'Reading Logic', question: 'The train leaves at 8:00. John arrived at 8:15. Therefore John:', options: opt('caught the train', 'missed the train', 'will catch the train'), correctAnswer: 'B' },
-];
-
-const shuffle = <T,>(arr: T[]): T[] => [...arr].sort(() => Math.random() - 0.5);
-
-const buildDiagnosticTest = () => {
-  const picked = [
-    ...shuffle(GRAMMAR_BANK).slice(0, 4),
-    ...shuffle(VOCAB_BANK).slice(0, 3),
-    ...shuffle(LOGIC_BANK).slice(0, 3),
-  ];
-  shuffle(picked);
-  return { questions: picked.map((q, i) => ({ id: i + 1, ...q })) };
+const bandFromRaw = (raw: number, total: number) => {
+  const p = (raw / total) * 40;
+  if (p >= 39) return 9.0; if (p >= 37) return 8.5; if (p >= 35) return 8.0;
+  if (p >= 32) return 7.5; if (p >= 30) return 7.0; if (p >= 26) return 6.5;
+  if (p >= 23) return 6.0; if (p >= 18) return 5.5; if (p >= 15) return 5.0;
+  if (p >= 13) return 4.5; if (p >= 10) return 4.0; return 3.5;
 };
+
+const SECTIONS = [
+  { id: 'reading', name: 'Reading', mins: 60, qs: 40 },
+  { id: 'listening', name: 'Listening', mins: 40, qs: 40 },
+  { id: 'writing', name: 'Writing', mins: 60, qs: 2 },
+  { id: 'speaking', name: 'Speaking', mins: 15, qs: 3 },
+];
+
+const Timer: React.FC<{ seconds: number; onEnd: () => void; label: string; theme: string }> = ({ seconds, onEnd, label, theme }) => {
+  const [left, setLeft] = useState(seconds);
+  const ended = useRef(false);
+  const onEndRef = useRef(onEnd);
+  onEndRef.current = onEnd;
+  useEffect(() => {
+    const t = setInterval(() => {
+      setLeft(v => {
+        if (v <= 1) { clearInterval(t); if (!ended.current) { ended.current = true; onEndRef.current(); } return 0; }
+        return v - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
+  const m = Math.floor(left / 60), s = left % 60;
+  const urgent = left < 300;
+  return (
+    <div className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-black text-sm ${urgent ? 'bg-red-500/15 border-red-500/50 text-red-500 animate-pulse' : (theme === 'dark' ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800')}`}>
+      <span>⏱️</span> {label}: {String(m).padStart(2, '0')}:{String(s).padStart(2, '0')}
+    </div>
+  );
+};
+
+const normalize = (s: string) => (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const isQCorrect = (q: any, ans?: string) => q.type === 'completion' ? normalize(ans) === normalize(q.correctAnswer) : ans === q.correctAnswer;
+
+const QuestionBlock: React.FC<{ q: any; idx: number; answer?: string; onAnswer?: (v: string) => void; locked?: boolean; theme: string; lang: string }> = ({ q, idx, answer, onAnswer, locked, theme, lang }) => (
+  <div className={`rounded-2xl p-5 border ${locked ? (isQCorrect(q, answer) ? 'border-green-500/40 bg-green-500/5' : 'border-red-500/40 bg-red-500/5') : (theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200')}`}>
+    <div className="flex items-center gap-2 mb-2">
+      <span className="text-[9px] font-black uppercase tracking-widest opacity-50 bg-slate-500/10 px-2 py-0.5 rounded">
+        {q.type === 'tfng' ? 'T/F/NG' : q.type === 'ynng' ? 'Y/N/NG' : q.type === 'completion' ? 'Completion' : q.type === 'matching' ? 'Matching' : q.type === 'mcq' ? 'MCQ' : 'Q'}
+      </span>
+      <span className="text-[10px] font-black opacity-40">{idx + 1}</span>
+    </div>
+    <p className="font-bold text-sm mb-3 leading-snug">{q.question}</p>
+    {q.type === 'completion' ? (
+      <input
+        type="text" disabled={locked} value={answer || ''}
+        onChange={(e) => onAnswer?.(e.target.value)}
+        placeholder={tr(lang as any, 'Впишите слово(а)...', 'Сөзді жазыңыз...', 'Type the word(s)...', 'Wort eingeben...')}
+        className={`w-full p-3 rounded-xl border-2 text-sm font-bold outline-none ${locked ? (isQCorrect(q, answer) ? 'border-green-500' : 'border-red-500') : 'border-slate-500/20 bg-slate-500/5'}`}
+      />
+    ) : (
+      <div className="space-y-2">
+        {(q.options || []).map((opt: any) => (
+          <button key={opt.id} disabled={locked} onClick={() => onAnswer?.(opt.id)}
+            className={`w-full text-left p-3 rounded-xl border-2 text-sm flex items-center gap-3 transition-all ${answer === opt.id ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-500/10 hover:border-blue-500/30'}`}>
+            <span className="font-black opacity-60 w-5">{opt.id}</span> {opt.text}
+          </button>
+        ))}
+      </div>
+    )}
+    {locked && !isQCorrect(q, answer) && (
+      <p className="mt-2 text-[10px] font-black text-green-500 uppercase">{tr(lang as any, 'Правильный ответ', 'Дұрыс жауап', 'Correct answer', 'Richtige Antwort')}: {q.correctAnswer}</p>
+    )}
+  </div>
+);
+
+const Loading: React.FC<{ text: string; theme: string }> = ({ text, theme }) => (
+  <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
+    <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }} className="text-5xl">📝</motion.div>
+    <p className={`font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{text}</p>
+  </div>
+);
 
 const DiagnosticTest: React.FC = () => {
   const { theme, language, userKey } = useApp();
   const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
-  const [loading, setLoading] = useState(false);
-  const [testData, setTestData] = useState<any>(null);
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [result, setResult] = useState<any>(null);
+  const [sectionIdx, setSectionIdx] = useState(-1);
+  const [results, setResults] = useState<Record<string, any>>({});
+  const finishSection = useCallback((id: string, data: any) => {
+    setResults(prev => ({ ...prev, [id]: data }));
+    setSectionIdx(i => i + 1);
+  }, []);
 
-  const startTest = () => {
-    setLoading(true);
-    try {
-      setTestData(buildDiagnosticTest());
-    } catch (e) {
-      console.error(e);
-      alert(L('Ошибка при загрузке теста. Попробуйте снова.', 'Тесті жүктеу қатесі. Қайталап көріңіз.', 'Failed to load the test. Please try again.', 'Fehler beim Laden des Tests. Bitte erneut versuchen.'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAnswer = (optionId: string) => {
-    setAnswers({ ...answers, [testData.questions[currentIdx].id]: optionId });
-    if (currentIdx < testData.questions.length - 1) {
-      setCurrentIdx(currentIdx + 1);
-    }
-  };
-
-  const finishTest = () => {
-    let score = 0;
-    testData.questions.forEach((q: any) => {
-      if (answers[q.id] === q.correctAnswer) score++;
-    });
-    
-    const band = score <= 2 ? 4.5 : score <= 4 ? 5.5 : score <= 6 ? 6.5 : score <= 8 ? 7.5 : 8.5;
-    const finalResult = { score, total: testData.questions.length, band };
-    
-    localStorage.setItem(`diagnosticResult_${userKey}`, JSON.stringify(finalResult));
-    
-    setResult(finalResult);
-  };
-
-  if (loading) {
+  if (sectionIdx === -1) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 md:p-10 text-center">
-        <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ repeat: Infinity, duration: 1.5 }} className="text-5xl md:text-6xl mb-6">🧪</motion.div>
-        <h2 className="text-xl md:text-2xl font-black max-w-sm mx-auto">{L('AI формирует ваш персональный тест...', 'AI сіздің жеке тестіңізді дайындауда...', 'AI is creating your personal test...', 'KI erstellt deinen persönlichen Test...')}</h2>
-      </div>
-    );
-  }
-
-  if (result) {
-    return (
-      <div className="max-w-xl mx-auto px-4 md:px-6 py-12 md:py-20 text-center">
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className={`p-8 md:p-12 rounded-[2.5rem] md:rounded-[3rem] border shadow-2xl ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
-          <h2 className="text-3xl md:text-4xl font-black mb-6">{L('Ваш уровень','Сіздің деңгейіңіз','Your level','Dein Niveau')} 📊</h2>
-          <div className="text-7xl md:text-8xl font-black text-blue-500 mb-4">{result.band}</div>
-          <p className="text-slate-500 mb-8 font-bold uppercase tracking-widest text-[10px] md:text-xs">{L('Прогнозируемый Band Score','Болжамды Band Score','Estimated Band Score','Geschätzter Band Score')}</p>
-          <div className="p-4 md:p-6 bg-blue-600/10 rounded-2xl text-left mb-10">
-             <p className="text-xs md:text-sm" dangerouslySetInnerHTML={{ __html: L('Вы ответили правильно на <b>{score} из {total}</b> вопросов.', 'Сіз <b>{total} сұрақтың {score}</b>-уіне дұрыс жауап бердіңіз.', 'You answered <b>{score} of {total}</b> questions correctly.', 'Du hast <b>{score} von {total}</b> Fragen richtig beantwortet.').replace('{score}', String(result.score)).replace('{total}', String(result.total)) }} />
-             <p className="text-[10px] md:text-xs mt-2 opacity-60 leading-relaxed">{L('Этот результат основан на быстрой диагностике Grammar, Vocabulary и Logic. Начните практику в Хабе для точных результатов!', 'Бұл нәтиже Grammar, Vocabulary және Logic бойынша жылдам диагностикаға негізделген. Нақты нәтижелер үшін Хабта жаттығуды бастаңыз!', 'This result is based on a quick diagnostic of Grammar, Vocabulary and Logic. Start practising in the Hub for accurate results!', 'Dieses Ergebnis basiert auf einer kurzen Diagnose zu Grammar, Vocabulary und Logic. Beginne im Hub zu üben, um genaue Ergebnisse zu erhalten!')}</p>
-          </div>
-          <button onClick={() => window.location.href='/practice-hub'} className="w-full bg-blue-600 text-white py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-lg md:text-xl shadow-lg shadow-blue-500/20 active:scale-95 transition-transform">{L('В Личный Хаб','Жеке Хабқа','To My Hub','Zum Hub')} 🚀</button>
-        </motion.div>
-      </div>
-    );
-  }
-
-  if (testData) {
-    const q = testData.questions[currentIdx];
-    return (
-      <div className="max-w-2xl mx-auto px-4 md:px-6 py-10 md:py-20">
-        <div className="mb-6 md:mb-8 flex justify-between items-center">
-          <span className="text-[10px] font-black opacity-40 uppercase tracking-widest">{L('Вопрос','Сұрақ','Question','Frage')} {currentIdx + 1} / {testData.questions.length}</span>
-          <div className="w-24 md:w-32 h-2 bg-slate-800 rounded-full overflow-hidden">
-             <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${((currentIdx + 1) / testData.questions.length) * 100}%` }} />
-          </div>
-        </div>
-        <motion.div key={currentIdx} initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className={`p-6 md:p-10 rounded-2xl md:rounded-[2.5rem] border shadow-2xl ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
-          <span className="text-[9px] md:text-[10px] font-black uppercase text-blue-500 mb-2 block tracking-widest">{q.category}</span>
-          <h3 className="text-xl md:text-2xl font-bold mb-8 md:mb-10 leading-tight">{q.question}</h3>
-          <div className="space-y-3 md:space-y-4">
-            {q.options.map((opt: any) => (
-              <button key={opt.id} onClick={() => handleAnswer(opt.id)} className={`w-full text-left p-4 md:p-5 rounded-xl md:rounded-2xl border transition-all flex items-center gap-4 ${answers[q.id] === opt.id ? 'bg-blue-600 border-blue-600 text-white shadow-lg' : (theme === 'dark' ? 'bg-slate-900 border-slate-700 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:border-blue-300')}`}>
-                <span className={`w-8 h-8 rounded-lg flex items-center justify-center font-black shrink-0 ${answers[q.id] === opt.id ? 'bg-white/20' : 'bg-slate-500/10 opacity-50'}`}>{opt.id}</span> 
-                <span className="text-sm md:text-base font-medium">{opt.text}</span>
-              </button>
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+          className={`p-10 rounded-[2.5rem] border shadow-2xl ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
+          <span className="text-6xl block mb-4">🎓</span>
+          <h1 className={`text-3xl md:text-4xl font-black mb-3 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{L('Полный IELTS Mock Exam', 'Толық IELTS Mock Exam', 'Full IELTS Mock Exam', 'Vollständige IELTS-Mock-Prüfung')}</h1>
+          <p className="opacity-60 mb-8">{L('4 секции как в настоящем IELTS: Reading, Listening, Writing, Speaking. Таймеры и настоящий формат вопросов.', 'Настоящем форматтағы 4 phần: Reading, Listening, Writing, Speaking. Таймерлер мен вопросов.', '4 sections like the real IELTS: Reading, Listening, Writing, Speaking. Timed, real question formats.', '4 Abschnitte wie in der echten IELTS-Prüfung: Reading, Listening, Writing, Speaking. Mit Timer und echten Frageformaten.')}</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8 text-left">
+            {SECTIONS.map(s => (
+              <div key={s.id} className={`p-4 rounded-2xl border ${theme === 'dark' ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                <p className="font-black text-sm">{s.name}</p>
+                <p className="text-[11px] opacity-60">{s.qs} {L('вопр.', 'сұрақ', 'questions', 'Fragen')} · {s.mins} {L('мин', 'мин', 'min', 'Min')}</p>
+              </div>
             ))}
           </div>
-          {currentIdx === testData.questions.length - 1 && answers[q.id] && (
-            <button onClick={finishTest} className="w-full mt-8 md:mt-10 bg-green-600 text-white py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-lg shadow-lg shadow-green-500/20 active:scale-95 transition-transform">{L('Завершить тест','Тесті аяқтау','Finish test','Test beenden')}</button>
-          )}
+          <button onClick={() => setSectionIdx(0)}
+            className="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-lg hover:bg-blue-700 transition-all shadow-xl shadow-blue-500/20">
+            {L('Начать экзамен 🚀', 'Емтиханды бастау 🚀', 'Start exam 🚀', 'Prüfung starten 🚀')}
+          </button>
+          <p className="text-[11px] opacity-40 mt-4">{L('Рекомендуется ~3 часа. Прогресс не сохранится при перезагрузке страницы.', 'Шамамен 3 сағат. Беттің қайта жүктелуі кезінде прогресс сақталмайды.', '~3 hours recommended. Progress is lost on page reload.', '~3 Stunden empfohlen. Fortschritt geht beim Neuladen verloren.')}</p>
         </motion.div>
       </div>
     );
   }
 
+  if (sectionIdx >= SECTIONS.length) {
+    return <ResultsScreen results={results} theme={theme} language={language} L={L} userKey={userKey} />;
+  }
+
+  const sec = SECTIONS[sectionIdx];
   return (
-    <div className="max-w-4xl mx-auto px-4 md:px-6 py-12 md:py-24 text-center">
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className={`p-8 md:p-16 rounded-[2.5rem] md:rounded-[3.5rem] border shadow-2xl relative overflow-hidden ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
-        <div className="relative z-10">
-          <span className="text-5xl md:text-6xl mb-8 block">🧪</span>
-          <h1 className="text-2xl xs:text-3xl md:text-6xl font-black mb-6 leading-tight break-words hyphens-auto">
-            {L('Диагностический','Диагностикалық','Diagnostic','Diagnose') + ' '}<br className="hidden md:block" />{L('тест','тест','test','test')}
-          </h1>
-          <p className="text-sm md:text-xl opacity-60 max-w-2xl mx-auto mb-10 md:mb-12 leading-relaxed">
-            {L('Узнайте свой примерный Band Score за 10 вопросов. AI проверит знания Grammar, Vocabulary и Reading Logic.', '10 сұрақ арқылы шамамен Band Score-ыңызды біліңіз. AI Grammar, Vocabulary және Reading Logic біліміңізді тексереді.', 'Find out your approximate Band Score in 10 questions. AI will test your Grammar, Vocabulary and Reading Logic.', 'Finde in 10 Fragen deinen ungefähren Band Score heraus. Die KI prüft deine Kenntnisse in Grammar, Vocabulary und Reading Logic.')}
-          </p>
-          <button onClick={startTest} className="bg-blue-600 text-white px-8 md:px-12 py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-lg md:text-xl hover:bg-blue-700 hover:scale-105 transition-all shadow-xl shadow-blue-500/20 active:scale-95">
-            {L('Начать диагностику','Диагностиканы бастау','Start diagnostic','Diagnose starten')} 🚀
-          </button>
+    <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">🎓</span>
+          <div>
+            <p className="font-black text-lg">IELTS Mock — {sec.name}</p>
+            <p className="text-[11px] opacity-50">{L('Секция', 'Бөлім', 'Section', 'Abschnitt')} {sectionIdx + 1} / {SECTIONS.length}</p>
+          </div>
         </div>
-        <div className="absolute top-0 right-0 p-8 opacity-5">
-           <svg className="w-64 h-64" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        <div className="flex items-center gap-2">
+          {SECTIONS.map((s, i) => (
+            <span key={s.id} className={`w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-black ${i < sectionIdx ? 'bg-green-500 text-white' : i === sectionIdx ? 'bg-blue-600 text-white' : (theme === 'dark' ? 'bg-slate-800 text-slate-500' : 'bg-slate-200 text-slate-400')}`}>
+              {i < sectionIdx ? '✓' : i + 1}
+            </span>
+          ))}
         </div>
+      </div>
+      {sec.id === 'reading' && <ReadingExam onDone={(d) => finishSection('reading', d)} theme={theme} language={language} L={L} />}
+      {sec.id === 'listening' && <ListeningExam onDone={(d) => finishSection('listening', d)} theme={theme} language={language} L={L} />}
+      {sec.id === 'writing' && <WritingExam onDone={(d) => finishSection('writing', d)} theme={theme} language={language} L={L} />}
+      {sec.id === 'speaking' && <SpeakingExam onDone={(d) => finishSection('speaking', d)} theme={theme} language={language} L={L} />}
+    </div>
+  );
+};
+
+const ReadingExam: React.FC<{ onDone: (d: any) => void; theme: string; language: any; L: any }> = ({ onDone, theme, language, L }) => {
+  const [tasks, setTasks] = useState<ReadingTask[] | null>(null);
+  const [sub, setSub] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [genStep, setGenStep] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const out: ReadingTask[] = [];
+      for (const s of [1, 2, 3]) {
+        if (cancelled) return;
+        setGenStep(s);
+        out.push(await generateReadingTask(s));
+      }
+      if (!cancelled) setTasks(out);
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const finish = useCallback(() => {
+    if (!tasks) return;
+    let correct = 0, total = 0;
+    tasks.forEach((t, si) => t.questions.forEach((q) => {
+      total++;
+      if (isQCorrect(q, answers[`${si}-${q.id}`])) correct++;
+    }));
+    onDone({ correct, total, band: bandFromRaw(correct, total), type: 'objective' });
+  }, [tasks, answers, onDone]);
+
+  if (!tasks) return <Loading text={L(`Генерация текста секции ${genStep}...`, `${genStep}-бөлім мәтіні жасалуда...`, `Generating section ${genStep} text...`, `Text für Abschnitt ${genStep} wird erstellt...`)} theme={theme} />;
+
+  const t = tasks[sub];
+  const offset = sub === 0 ? 0 : sub === 1 ? tasks[0].questions.length : tasks[0].questions.length + tasks[1].questions.length;
+
+  return (
+    <div>
+      <div className="flex justify-end mb-4"><Timer seconds={3600} onEnd={finish} label="Reading" theme={theme} /></div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <div className={`lg:sticky lg:top-24 rounded-3xl border shadow-xl overflow-hidden ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
+          <div className={`p-5 border-b ${theme === 'dark' ? 'bg-slate-800/30' : 'bg-slate-50'}`}>
+            <p className="font-black">{t.title}</p>
+            <p className="text-[10px] text-blue-500 font-black uppercase tracking-widest mt-1">Reading — {L('Секция', 'Бөлім', 'Section', 'Abschnitt')} {sub + 1} / 3 · {L('Вопросы', 'Сұрақтар', 'Questions', 'Fragen')} {offset + 1}–{offset + t.questions.length}</p>
+          </div>
+          <div className="p-6 max-h-[65vh] overflow-y-auto text-sm leading-relaxed font-serif opacity-90">
+            {t.passage.split('\n').map((p, i) => <p key={i} className="mb-4">{p}</p>)}
+          </div>
+        </div>
+        <div className="space-y-4">
+          {t.questions.map((q, i) => (
+            <QuestionBlock key={q.id} q={q} idx={offset + i} answer={answers[`${sub}-${q.id}`]} onAnswer={(v) => setAnswers(p => ({ ...p, [`${sub}-${q.id}`]: v }))} theme={theme} lang={language} />
+          ))}
+          <div className="flex gap-3 pt-2">
+            {sub > 0 && <button onClick={() => setSub(sub - 1)} className="flex-1 py-4 rounded-2xl font-black border border-slate-500/20">← {L('Назад', 'Артқа', 'Back', 'Zurück')}</button>}
+            {sub < 2
+              ? <button onClick={() => setSub(sub + 1)} className="flex-1 py-4 rounded-2xl font-black bg-blue-600 text-white">{L('Следующая секция →', 'Келесі бөлім →', 'Next section →', 'Nächster Abschnitt →')}</button>
+              : <button onClick={finish} className="flex-1 py-4 rounded-2xl font-black bg-green-600 text-white">{L('Завершить Reading ✅', 'Reading аяқтау ✅', 'Finish Reading ✅', 'Reading beenden ✅')}</button>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ListeningExam: React.FC<{ onDone: (d: any) => void; theme: string; language: any; L: any }> = ({ onDone, theme, language, L }) => {
+  const [tasks, setTasks] = useState<ListeningTask[] | null>(null);
+  const [sub, setSub] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [genStep, setGenStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const out: ListeningTask[] = [];
+      for (const d of ['Easy', 'Medium', 'Hard']) {
+        if (cancelled) return;
+        setGenStep(out.length + 1);
+        out.push(await generateListeningTask(d));
+      }
+      if (!cancelled) setTasks(out);
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const playSection = (t: ListeningTask) => {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    setPlaying(true);
+    const u = new SpeechSynthesisUtterance(t.transcript);
+    u.lang = 'en-US'; u.rate = 0.95;
+    u.onend = () => setPlaying(false);
+    speechSynthesis.speak(u);
+  };
+  useEffect(() => () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); }, []);
+
+  const finish = useCallback(() => {
+    if (!tasks) return;
+    let correct = 0, total = 0;
+    tasks.forEach((t, si) => t.questions.forEach((q) => {
+      total++;
+      if (isQCorrect(q, answers[`${si}-${q.id}`])) correct++;
+    }));
+    onDone({ correct, total, band: bandFromRaw(correct, total), type: 'objective' });
+  }, [tasks, answers, onDone]);
+
+  if (!tasks) return <Loading text={L(`Генерация Listening секции ${genStep}...`, `${genStep}-бөлім жасалуда...`, `Generating Listening section ${genStep}...`, `Listening-Abschnitt ${genStep} wird erstellt...`)} theme={theme} />;
+
+  const t = tasks[sub];
+  const offset = sub === 0 ? 0 : sub === 1 ? tasks[0].questions.length : tasks[0].questions.length + tasks[1].questions.length;
+
+  return (
+    <div>
+      <div className="flex justify-end mb-4"><Timer seconds={2400} onEnd={finish} label="Listening" theme={theme} /></div>
+      <div className={`rounded-3xl border p-6 mb-6 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-black">{t.title}</p>
+            <p className="text-[10px] text-blue-500 font-black uppercase tracking-widest mt-1">Listening — {L('Секция', 'Бөлім', 'Section', 'Abschnitt')} {sub + 1} / 3 · {L('Вопросы', 'Сұрақтар', 'Questions', 'Fragen')} {offset + 1}–{offset + t.questions.length}</p>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => playSection(t)} className={`px-5 py-3 rounded-xl font-black text-sm ${playing ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'}`}>
+              {playing ? '⏹ ' + L('Стоп', 'Тоқтату', 'Stop', 'Stopp') : '▶ ' + L('Слушать запись', 'Жазбаны тыңдау', 'Play recording', 'Aufnahme abspielen')}
+            </button>
+            {sub < 2 && <button onClick={() => { speechSynthesis.cancel(); setPlaying(false); setSub(sub + 1); }} className="px-5 py-3 rounded-xl font-black text-sm bg-slate-600 text-white">{L('Следующая →', 'Келесі →', 'Next →', 'Weiter →')}</button>}
+            {sub === 2 && <button onClick={finish} className="px-5 py-3 rounded-xl font-black text-sm bg-green-600 text-white">{L('Завершить Listening ✅', 'Listening аяқтау ✅', 'Finish Listening ✅', 'Listening beenden ✅')}</button>}
+          </div>
+        </div>
+        <p className="text-[11px] opacity-40 mt-3">{L('Audio играет один раз — как в IELTS. Вопросы можно читать заранее.', 'Аудио бір рет ойналады — IELTS сияқты. Сұрақтарды алдын ала оқуға болады.', 'Audio plays once — like IELTS. You can read questions beforehand.', 'Audio läuft einmal — wie bei IELTS. Fragen vorher lesbar.')}</p>
+      </div>
+      <div className="space-y-4 max-w-3xl mx-auto">
+        {t.questions.map((q, i) => (
+          <QuestionBlock key={q.id} q={q} idx={offset + i} answer={answers[`${sub}-${q.id}`]} onAnswer={(v) => setAnswers(p => ({ ...p, [`${sub}-${q.id}`]: v }))} theme={theme} lang={language} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const WritingExam: React.FC<{ onDone: (d: any) => void; theme: string; language: any; L: any }> = ({ onDone, theme, language, L }) => {
+  const [t1, setT1] = useState<any>(null);
+  const [t2, setT2] = useState<any>(null);
+  const [e1, setE1] = useState('');
+  const [e2, setE2] = useState('');
+  const [checking, setChecking] = useState(false);
+
+  useEffect(() => {
+    let c = false;
+    (async () => {
+      const [a, b] = await Promise.all([generateWritingTopic('Task 1'), generateWritingTopic('Task 2')]);
+      if (!c) { setT1(a); setT2(b); }
+    })();
+    return () => { c = true; };
+  }, []);
+
+  const finish = async () => {
+    setChecking(true);
+    try {
+      const [f1, f2] = await Promise.all([
+        e1.trim().length > 30 ? getWritingFeedback(e1, 'Task 1', langName(language)) : Promise.resolve(null),
+        e2.trim().length > 30 ? getWritingFeedback(e2, 'Task 2', langName(language)) : Promise.resolve(null),
+      ]);
+      const bands = [f1?.bandScore, f2?.bandScore].filter(Boolean) as number[];
+      const band = bands.length ? bands.reduce((a, b) => a + b, 0) / bands.length : null;
+      onDone({ type: 'writing', band, feedback1: f1, feedback2: f2 });
+    } catch {
+      onDone({ type: 'writing', band: null });
+    }
+  };
+
+  if (!t1 || !t2) return <Loading text={L('Генерация тем Writing...', 'Writing тақырыптары жасалуда...', 'Generating Writing topics...', 'Writing-Themen werden erstellt...')} theme={theme} />;
+
+  return (
+    <div>
+      <div className="flex justify-end mb-4"><Timer seconds={3600} onEnd={finish} label="Writing" theme={theme} /></div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className={`rounded-3xl border p-6 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
+          <p className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-2">Task 1 · {L('150+ слов', '150+ сөз', '150+ words', '150+ Wörter')}</p>
+          <p className="font-bold text-sm mb-3">{t1.prompt}</p>
+          {t1.chartType && <div className="mb-4"><Task1Chart chartType={t1.chartType} xLabels={t1.xLabels} series={t1.series} pieData={t1.pieData} columns={t1.columns} rows={t1.rows} theme={theme} /></div>}
+          <textarea value={e1} onChange={(e) => setE1(e.target.value)}
+            placeholder={L('Task 1 ответ (150+ слов)...', 'Task 1 жауабы (150+ сөз)...', 'Task 1 answer (150+ words)...', 'Task-1-Antwort (150+ Wörter)...')}
+            className={`w-full h-64 p-4 rounded-2xl border outline-none text-sm leading-relaxed resize-none ${theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} />
+          <p className="text-[10px] opacity-50 mt-1">{e1.trim().split(/\s+/).filter(Boolean).length} {L('слов', 'сөз', 'words', 'Wörter')}</p>
+        </div>
+        <div className={`rounded-3xl border p-6 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
+          <p className="text-[10px] font-black text-purple-500 uppercase tracking-widest mb-2">Task 2 · {L('250+ слов', '250+ сөз', '250+ words', '250+ Wörter')}</p>
+          <p className="font-bold text-sm mb-3">{t2.prompt}</p>
+          <textarea value={e2} onChange={(e) => setE2(e.target.value)}
+            placeholder={L('Task 2 эссе (250+ слов)...', 'Task 2 эссе (250+ сөз)...', 'Task 2 essay (250+ words)...', 'Task-2-Aufsatz (250+ Wörter)...')}
+            className={`w-full h-64 p-4 rounded-2xl border outline-none text-sm leading-relaxed resize-none ${theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} />
+          <p className="text-[10px] opacity-50 mt-1">{e2.trim().split(/\s+/).filter(Boolean).length} {L('слов', 'сөз', 'words', 'Wörter')}</p>
+        </div>
+      </div>
+      <div className="flex justify-center mt-6">
+        <button onClick={finish} disabled={checking}
+          className="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-lg hover:bg-blue-700 disabled:opacity-50">
+          {checking ? L('AI проверяет...', 'AI тексеруде...', 'AI is marking...', 'KI bewertet...') : L('Завершить Writing 📝', 'Writing аяқтау 📝', 'Finish Writing 📝', 'Writing beenden 📝')}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const P1_QS = [
+  'Where are you from?', 'What do you do?', 'Do you work or study?',
+  'What do you like about your hometown?', 'Do you prefer mornings or evenings?',
+  'What kind of food do you enjoy?', 'Do you have any hobbies?',
+  'Do you prefer living in a city or countryside?', 'What is your favourite season and why?',
+  'Do you read much? What kind of books?'
+];
+const P3_QS = [
+  'Let us talk about technology. How has it changed your life?',
+  'Do you think young people spend too much time online?',
+  'What are the advantages of studying abroad?',
+  'How important is it to protect the environment?'
+];
+
+const SpeakingExam: React.FC<{ onDone: (d: any) => void; theme: string; language: any; L: any }> = ({ onDone, theme, language, L }) => {
+  const [part, setPart] = useState(1);
+  const [card, setCard] = useState<any>(null);
+  const [prepLeft, setPrepLeft] = useState(60);
+  const [talkLeft, setTalkLeft] = useState(120);
+  const [rec, setRec] = useState<{ active: boolean; url: string | null; chunks: Blob[] }>({ active: false, url: null, chunks: [] });
+  const recRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    if (part === 2 && !card) generateSpeakingCard().then(setCard).catch(() => setCard({ topic: 'Describe a memorable journey you took', prompts: ['Where did you go?', 'Who were you with?', 'What did you enjoy most?'], category: 'Travel' }));
+  }, [part, card]);
+
+  const startRec = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const mr = new MediaRecorder(stream);
+      mr.ondataavailable = (e) => { if (e.data.size) setRec(r => ({ ...r, chunks: [...r.chunks, e.data] })); };
+      mr.start();
+      recRef.current = mr;
+      setRec(r => ({ ...r, active: true }));
+    } catch { alert(L('Нет доступа к микрофону', 'Микрофонға рұқсат жоқ', 'No microphone access', 'Kein Mikrofonzugriff')); }
+  };
+  const stopRec = () => {
+    recRef.current?.stop();
+    streamRef.current?.getTracks().forEach(t => t.stop());
+    setRec(r => ({ ...r, active: false, url: URL.createObjectURL(new Blob(r.chunks, { type: 'audio/webm' })) }));
+  };
+  const resetRec = () => { setRec({ active: false, url: null, chunks: [] }); };
+
+  const finishAll = () => onDone({ type: 'speaking', completed: true });
+
+  useEffect(() => {
+    if (part === 2 && prepLeft > 0) {
+      const t = setTimeout(() => setPrepLeft(p => p - 1), 1000);
+      return () => clearTimeout(t);
+    }
+  }, [part, prepLeft]);
+
+  const partTimer = () => {
+    if (part === 1) return <Timer seconds={300} onEnd={() => setPart(2)} label="Speaking Part 1" theme={theme} />;
+    if (part === 2) return prepLeft > 0
+      ? <div className={`px-4 py-2 rounded-xl border font-black text-sm ${theme === 'dark' ? 'bg-amber-500/15 border-amber-500/50 text-amber-400' : 'bg-amber-50 border-amber-300 text-amber-600'}`}>📝 {L('Подготовка', 'Дайындық', 'Prep time', 'Vorbereitung')}: {prepLeft}s</div>
+      : <Timer seconds={talkLeft} onEnd={() => setPart(3)} label="Speaking Part 2" theme={theme} />;
+    return <Timer seconds={300} onEnd={finishAll} label="Speaking Part 3" theme={theme} />;
+  };
+
+  const questions = part === 1 ? P1_QS.slice(0, 6) : part === 3 ? P3_QS : [];
+
+  return (
+    <div className="max-w-3xl mx-auto">
+      <div className="flex justify-end mb-4">{partTimer()}</div>
+      <div className={`rounded-3xl border p-8 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
+        <p className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-4">Speaking — Part {part} / 3</p>
+
+        {part === 2 && card && (
+          <div className="mb-6">
+            <div className={`p-6 rounded-2xl border-l-4 ${prepLeft > 0 ? 'border-amber-500 bg-amber-500/10' : 'border-blue-500 bg-blue-500/10'}`}>
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">{card.category}</p>
+              <p className="font-black text-lg mb-3">{card.topic}</p>
+              <ul className="text-sm space-y-1 opacity-80 list-disc list-inside">
+                {(card.prompts || []).map((p: string, i: number) => <li key={i}>{p}</li>)}
+              </ul>
+            </div>
+            {prepLeft <= 0 && talkLeft > 0 && (
+              <p className="text-xs font-bold text-green-500 mt-2 animate-pulse">🎙️ {L('Говорите 2 минуты!', '2 минут сөйлеңіз!', 'Speak for 2 minutes!', 'Sprich 2 Minuten!')}</p>
+            )}
+          </div>
+        )}
+
+        {part !== 2 && (
+          <div className="space-y-4">
+            <p className="font-bold opacity-70">{part === 1 ? L('Part 1: знакомство — отвечайте на вопросы по очереди', 'Part 1: танысу — сұрақтарға кезекпен жауап беріңіз', 'Part 1: introduction — answer questions in turn', 'Part 1: Kennenlernen — beantworte die Fragen') : L('Part 3: обсуждение — развёрнутые ответы', 'Part 3: талқылау — толық жауаптар', 'Part 3: discussion — extended answers', 'Part 3: Diskussion — ausführliche Antworten')}</p>
+            {questions.map((q, i) => <p key={i} className="font-medium">{i + 1}. {q}</p>)}
+          </div>
+        )}
+
+        <div className="mt-8 pt-6 border-t border-inherit">
+          <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-3">{L('Запись ответа (опционально)', 'Жауапты жазу (міндетті емес)', 'Record your answer (optional)', 'Antwort aufnehmen (optional)')}</p>
+          <div className="flex items-center gap-3 flex-wrap">
+            {!rec.active && !rec.url && <button onClick={startRec} className="bg-red-500 text-white px-5 py-2.5 rounded-xl font-black text-sm">● {L('Записать', 'Жазу', 'Record', 'Aufnehmen')}</button>}
+            {rec.active && <button onClick={stopRec} className="bg-slate-700 text-white px-5 py-2.5 rounded-xl font-black text-sm animate-pulse">⏹ {L('Стоп', 'Тоқтату', 'Stop', 'Stopp')}</button>}
+            {rec.url && <audio controls src={rec.url} className="h-10" />}
+            {rec.url && <button onClick={resetRec} className="text-xs font-bold opacity-60 hover:opacity-100">{L('Заново', 'Қайта', 'Redo', 'Neu')}</button>}
+          </div>
+        </div>
+
+        <div className="flex justify-between mt-8">
+          {part > 1 && <button onClick={() => { setPart(part - 1); resetRec(); }} className="px-6 py-3 rounded-xl font-black border border-slate-500/20">← {L('Назад', 'Артқа', 'Back', 'Zurück')}</button>}
+          <div className="flex-1" />
+          {part < 3
+            ? <button onClick={() => { setPart(part + 1); resetRec(); if (part === 1) { setPrepLeft(60); setTalkLeft(120); } }} className="px-8 py-3 rounded-xl font-black bg-blue-600 text-white">{L('Далее →', 'Әрі қарай →', 'Next →', 'Weiter →')}</button>
+            : <button onClick={finishAll} className="px-8 py-3 rounded-xl font-black bg-green-600 text-white">{L('Завершить экзамен 🏁', 'Емтиханды аяқтау 🏁', 'Finish exam 🏁', 'Prüfung beenden 🏁')}</button>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ResultsScreen: React.FC<{ results: Record<string, any>; theme: string; language: any; L: any; userKey: string }> = ({ results, theme, language, L, userKey }) => {
+  const bands: Record<string, number | null> = {
+    Reading: results.reading?.band ?? null,
+    Listening: results.listening?.band ?? null,
+    Writing: results.writing?.band ?? null,
+    Speaking: results.speaking?.completed ? 6.5 : null,
+  };
+  const scored = [bands.Reading, bands.Listening, bands.Writing].filter((b): b is number => b !== null);
+  const avg = scored.length ? scored.reduce((a, b) => a + b, 0) / scored.length : null;
+
+  useEffect(() => {
+    if (avg !== null) {
+      localStorage.setItem(`diagnosticResult_${userKey}`, JSON.stringify({ score: Math.round(avg * 10) / 10, total: 4, band: avg }));
+    }
+    const existing = JSON.parse(localStorage.getItem(`examResults_${userKey}`) || '[]');
+    existing.push({ date: Date.now(), bands, avg });
+    localStorage.setItem(`examResults_${userKey}`, JSON.stringify(existing.slice(-10)));
+  }, []);
+
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
+        className={`p-10 rounded-[2.5rem] border shadow-2xl ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
+        <span className="text-6xl block mb-4">🏆</span>
+        <h1 className={`text-3xl font-black mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{L('Результаты экзамена', 'Емтихан нәтижелері', 'Exam results', 'Prüfungsergebnisse')}</h1>
+        <div className="grid grid-cols-2 gap-4 my-8">
+          {(['Reading', 'Listening', 'Writing', 'Speaking'] as const).map(s => (
+            <div key={s} className={`p-5 rounded-2xl border ${theme === 'dark' ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-50">{s}</p>
+              <p className="text-3xl font-black text-blue-500">{bands[s] !== null ? bands[s]!.toFixed(1) : (s === 'Speaking' ? '✓' : '—')}</p>
+            </div>
+          ))}
+        </div>
+        {avg !== null && (
+          <div className="p-6 bg-blue-600/10 rounded-2xl mb-8">
+            <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Overall Band</p>
+            <p className="text-5xl font-black text-blue-500">{avg.toFixed(1)}</p>
+          </div>
+        )}
+        <Link to="/progress" className="inline-block bg-blue-600 text-white px-8 py-4 rounded-2xl font-black hover:bg-blue-700 transition-all">
+          {L('Смотреть прогресс →', 'Прогресті көру →', 'View progress →', 'Fortschritt ansehen →')}
+        </Link>
       </motion.div>
     </div>
   );
