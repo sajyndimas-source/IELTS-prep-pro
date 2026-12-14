@@ -389,7 +389,26 @@ const W1_TOPICS = [
   'percentage of adults with university degrees',
   'water usage by household type',
   'cinema ticket sales by genre',
-  'fast food market share by chain'
+  'fast food market share by chain',
+  'number of bikes sold per year',
+  'average house size over decades',
+  'employee numbers in a company by department',
+  'weekly exercise frequency by age group',
+  'international tourist arrivals by country',
+  'percentage of households with broadband',
+  'new car registrations by colour',
+  'coffee shop openings per year in a city',
+  'student enrolment by subject',
+  'pet ownership rates',
+  'electric car sales growth',
+  'wedding guest numbers by decade',
+  'farm crop yields by type',
+  'streaming service subscribers',
+  'airline passenger numbers by route',
+  'percentage of waste sent to landfill',
+  'number of smartphones sold worldwide',
+  'average salary by profession',
+  'book sales by genre'
 ];
 
 const W1_FALLBACKS = [
@@ -473,10 +492,10 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
 
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const response = await makeAPICallWithRetry(
-          () => ai.models.generateContent({
-            model: "gemini-3.8-flash",
-            contents: prompt + (attempt ? ' Return complete data for ALL fields of the chosen chartType.' : ''),
+        const response = await callWithModelFallback(
+          (model) => ({
+            model,
+            contents: prompt + (attempt ? ` Return complete data for chartType "${chartType}".` : ''),
             config: {
             responseMimeType: "application/json",
             responseSchema: {
@@ -515,10 +534,11 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
             }
           }
         }),
-        'writing-topic-task1'
+        'writing-topic-task1',
+        { timeoutMs: 120000, models: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'] }
       );
       const parsed = JSON.parse(response.text);
-      if (parsed?.chartType === chartType && isValidChart(parsed)) return parsed;
+      if (isValidChart(parsed)) return parsed;
       } catch (error: any) {
         console.error('Task 1 topic generation error:', error);
       }
