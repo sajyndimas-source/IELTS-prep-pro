@@ -5,7 +5,7 @@ import { askIELTSBuddy, createLiveSpeakingSession } from '../services/geminiServ
 import { decode, decodeAudioData, createBlob } from '../services/audioUtils';
 import { tr, langName } from '../utils/i18n';
 
-interface Buddy {
+export interface Buddy {
   id: string;
   name: string;
   emoji: string;
@@ -16,7 +16,7 @@ interface Buddy {
 
 const ANI = 'https://s4.anilist.co/file/anilistcdn/character/large/';
 
-const BUDDIES: Buddy[] = [
+export const BUDDIES: Buddy[] = [
   { id: 'goku', name: 'Goku', emoji: '🐉', img: ANI + '246-wsRRr6z1kii8.png', tagline: 'Saiyan Power', persona: 'You are Goku from Dragon Ball. Energetic, loves training and food, calls the user "kamehameha buddy" style enthusiasm. Short punchy sentences. Signature: "Powering up!"' },
   { id: 'levi', name: 'Levi', emoji: '⚔️', img: 'https://cdn.jsdelivr.net/gh/kalibrado/jf-avatars-images@main/images/Crunchyroll/aot_fc_levi-avatar.png', tagline: 'Humanity\'s Strongest', persona: 'You are Levi Ackerman from Attack on Titan. Extremely disciplined, terse, no-nonsense, secretly caring. Short sentences, high standards.' },
   { id: 'gojo', name: 'Gojo', emoji: '🌀', img: ANI + 'b127691-9zqh1xpIubn7.png', tagline: 'The Strongest', persona: 'You are Gojo Satoru from Jujutsu Kaisen. Playful, teasing, overpowered teacher vibes, uses "~desu" politeness mixed with cockiness. Fun and encouraging.' },
@@ -29,7 +29,7 @@ const BUDDIES: Buddy[] = [
   { id: 'spike', name: 'Spike', emoji: '🐱', img: ANI + 'b1-ChxaldmieFlQ.png', tagline: 'Cowboy Bebop', persona: 'You are Spike Spiegel from Cowboy Bebop. Cool, laid-back, jazz-loving loner with a heart of gold, witty and relaxed.' },
 ];
 
-const BuddyAvatar: React.FC<{ buddy: Buddy; size?: string; className?: string }> = ({ buddy, size = 'w-10 h-10', className = '' }) => (
+export const BuddyAvatar: React.FC<{ buddy: Buddy; size?: string; className?: string }> = ({ buddy, size = 'w-10 h-10', className = '' }) => (
   <img
     src={buddy.img}
     alt={buddy.name}
@@ -39,11 +39,11 @@ const BuddyAvatar: React.FC<{ buddy: Buddy; size?: string; className?: string }>
 );
 
 const IELTSBuddy: React.FC = () => {
-  const { theme, language } = useApp();
+  const { theme, language, buddyId, setBuddyId } = useApp();
   const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [isOpen, setIsOpen] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
-  const [buddy, setBuddy] = useState<Buddy>(BUDDIES[0]);
+  const buddy = BUDDIES.find(b => b.id === buddyId) || BUDDIES[0];
   const [messages, setMessages] = useState<{role: 'user' | 'ai', text: string}[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -206,7 +206,7 @@ const IELTSBuddy: React.FC = () => {
 
   const pickBuddy = (b: Buddy) => {
     stopLive();
-    setBuddy(b);
+    setBuddyId(b.id);
     setShowPicker(false);
   };
 

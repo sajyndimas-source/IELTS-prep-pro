@@ -29,6 +29,8 @@ interface AppContextType {
   effectsEnabled: boolean;
   setEffectsEnabled: (enabled: boolean) => void;
   userKey: string;
+  buddyId: string;
+  setBuddyId: (id: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -40,6 +42,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const saved = localStorage.getItem('effectsEnabled');
     return saved !== null ? JSON.parse(saved) : true;
   });
+  const [buddyId, setBuddyIdState] = useState<string>(() => localStorage.getItem('buddyId') || 'goku');
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('user');
     return saved ? JSON.parse(saved) : null;
@@ -68,6 +71,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem('effectsEnabled', JSON.stringify(effectsEnabled));
   }, [effectsEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('buddyId', buddyId);
+  }, [buddyId]);
 
   const setTheme = (t: Theme) => setThemeState(t);
   const setLanguage = (l: Language) => setLanguageState(l);
@@ -118,7 +125,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider value={{ 
       theme, setTheme, language, setLanguage, user, login, logout, 
       updateUsername, updateAvatar, updateEmail, updateBio, updateGender, changePassword,
-      effectsEnabled, setEffectsEnabled, userKey
+      effectsEnabled, setEffectsEnabled, userKey, buddyId,
+      setBuddyId: (id: string) => setBuddyIdState(id)
     }}>
       {children}
     </AppContext.Provider>
