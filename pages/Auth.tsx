@@ -7,22 +7,42 @@ import { tr } from '../utils/i18n';
 
 const Auth: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const { login, theme, language } = useApp();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const { login, register, theme, language } = useApp();
   const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !password.trim()) {
-      alert(L('Пожалуйста, заполните все поля', 'Барлық өрістерді толтырыңыз', 'Please fill in all fields', 'Bitte fülle alle Felder aus'));
+    if (!email.trim() || !password.trim() || (!isLogin && !username.trim())) {
+      setError(L('Пожалуйста, заполните все поля', 'Барлық өрістерді толтырыңыз', 'Please fill in all fields', 'Bitte fülle alle Felder aus'));
       return;
     }
-    login(username);
+    if (password.length < 6) {
+      setError(L('Пароль должен быть минимум 6 символов', 'Құпиясөз кемінде 6 таңба болуы керек', 'Password must be at least 6 characters', 'Passwort muss mindestens 6 Zeichen haben'));
+      return;
+    }
+    setLoading(true);
+    setError('');
+    const err = isLogin
+      ? await login(email, password)
+      : await register(email, password, username);
+    setLoading(false);
+    if (err) {
+      setError(isLogin
+        ? L('Неверный email или пароль', 'Email немесе құпиясөз қате', 'Invalid email or password', 'E-Mail oder Passwort falsch')
+        : err);
+      return;
+    }
     navigate('/');
   };
+
+  const inputCls = `w-full pl-12 pr-5 py-4 rounded-2xl border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all font-medium ${theme === 'dark' ? 'bg-slate-900/50 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`;
 
   return (
     <div className="flex items-center justify-center min-h-[calc(100vh-160px)] px-6">
@@ -48,16 +68,32 @@ const Auth: React.FC = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          {!isLogin && (
+            <div>
+              <label className="block text-xs font-black mb-2 opacity-50 uppercase tracking-widest ml-1">{L('Имя пользователя', 'Пайдаланушы аты', 'Username', 'Benutzername')}</label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">👤</span>
+                <input 
+                  type="text" 
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="ielts_pro_2025"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          )}
+
           <div>
-            <label className="block text-xs font-black mb-2 opacity-50 uppercase tracking-widest ml-1">{L('Имя пользователя', 'Пайдаланушы аты', 'Username', 'Benutzername')}</label>
+            <label className="block text-xs font-black mb-2 opacity-50 uppercase tracking-widest ml-1">Email</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">👤</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">✉️</span>
               <input 
-                type="text" 
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="ielts_pro_2025"
-                className={`w-full pl-12 pr-5 py-4 rounded-2xl border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all font-medium ${theme === 'dark' ? 'bg-slate-900/50 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}
+                type="email" 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className={inputCls}
                 required
               />
             </div>
@@ -74,6 +110,7 @@ const Auth: React.FC = () => {
                 placeholder="••••••••"
                 className={`w-full pl-12 pr-12 py-4 rounded-2xl border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all font-medium ${theme === 'dark' ? 'bg-slate-900/50 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}
                 required
+                minLength={6}
               />
               <button 
                 type="button"
@@ -84,14 +121,19 @@ const Auth: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {error && (
+            <p className="text-sm font-bold text-red-500 text-center bg-red-500/10 rounded-xl py-2 px-3">{error}</p>
+          )}
           
           <div className="pt-4">
             <button 
               type="submit"
-              className="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-lg hover:bg-blue-700 shadow-xl shadow-blue-900/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+              disabled={loading}
+              className="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-lg hover:bg-blue-700 shadow-xl shadow-blue-900/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              <span>{isLogin ? L('Войти', 'Кіру', 'Log in', 'Anmelden') : L('Создать аккаунт', 'Аккаунт жасау', 'Create account', 'Konto erstellen')}</span>
-              <span>🎄</span>
+              <span>{loading ? '⏳' : isLogin ? L('Войти', 'Кіру', 'Log in', 'Anmelden') : L('Создать аккаунт', 'Аккаунт жасау', 'Create account', 'Konto erstellen')}</span>
+              {!loading && <span>🎄</span>}
             </button>
           </div>
         </form>
@@ -100,8 +142,10 @@ const Auth: React.FC = () => {
           <button 
             onClick={() => {
               setIsLogin(!isLogin);
+              setEmail('');
               setUsername('');
               setPassword('');
+              setError('');
             }}
             className="text-sm font-bold text-blue-500 hover:text-blue-400 transition-colors"
           >

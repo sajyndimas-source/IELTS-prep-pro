@@ -20,7 +20,10 @@ import Account from './pages/Account';
 import Settings from './pages/Settings';
 
 const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useApp();
+  const { user, authReady } = useApp();
+  if (!authReady) {
+    return <div className="min-h-[60vh] flex items-center justify-center text-4xl animate-pulse">⏳</div>;
+  }
   if (!user) return <Navigate to="/auth" replace />;
   return <>{children}</>;
 };

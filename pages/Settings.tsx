@@ -142,15 +142,16 @@ const Settings: React.FC = () => {
                         alert(L('Пароли не совпадают', 'Құпиясөздер сәйкес келмейді', 'Passwords do not match', 'Passwörter stimmen nicht überein'));
                         return;
                       }
-                      const ok = changePassword(currentPassword, newPassword);
-                      if (!ok) {
-                        alert(L('Текущий пароль неверный', 'Ағымдағы құпиясөз қате', 'Current password is incorrect', 'Aktuelles Passwort ist falsch'));
-                        return;
-                      }
-                      setCurrentPassword('');
-                      setNewPassword('');
-                      setConfirmPassword('');
-                      alert(L('Пароль изменён', 'Құпиясөз өзгертілді', 'Password changed', 'Passwort geändert'));
+                      changePassword(currentPassword, newPassword).then((ok) => {
+                        if (!ok) {
+                          alert(L('Не удалось сменить пароль', 'Құпиясөзді өзгерту мүмкін болмады', 'Failed to change password', 'Passwort konnte nicht geändert werden'));
+                          return;
+                        }
+                        setCurrentPassword('');
+                        setNewPassword('');
+                        setConfirmPassword('');
+                        alert(L('Пароль изменён', 'Құпиясөз өзгертілді', 'Password changed', 'Passwort geändert'));
+                      });
                     }}
                     className="w-full bg-blue-600 text-white py-4 rounded-2xl font-black hover:bg-blue-700 shadow-xl shadow-blue-900/20 active:scale-[0.99] transition-all"
                   >

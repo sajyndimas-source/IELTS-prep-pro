@@ -507,6 +507,7 @@ const SpeakingExam: React.FC<{ onDone: (d: any) => void; theme: string; language
 };
 
 const ResultsScreen: React.FC<{ results: Record<string, any>; theme: string; language: any; L: any; userKey: string }> = ({ results, theme, language, L, userKey }) => {
+  const { syncProgress } = useApp();
   const bands: Record<string, number | null> = {
     Reading: results.reading?.band ?? null,
     Listening: results.listening?.band ?? null,
@@ -523,6 +524,8 @@ const ResultsScreen: React.FC<{ results: Record<string, any>; theme: string; lan
     const existing = JSON.parse(localStorage.getItem(`examResults_${userKey}`) || '[]');
     existing.push({ date: Date.now(), bands, avg });
     localStorage.setItem(`examResults_${userKey}`, JSON.stringify(existing.slice(-10)));
+    syncProgress();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

@@ -7,7 +7,7 @@ import { VocabItem } from '../types';
 import { langName } from '../utils/i18n';
 
 const GrammarVocab: React.FC = () => {
-  const { theme, language, userKey } = useApp();
+  const { theme, language, userKey, syncProgress } = useApp();
   const [mode, setMode] = useState<'Vocab' | 'Grammar'>('Vocab');
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [dataList, setDataList] = useState<any[]>([]);
@@ -19,6 +19,9 @@ const GrammarVocab: React.FC = () => {
 
   useEffect(() => {
     localStorage.setItem(`unknownVocab_${userKey}`, JSON.stringify(unknownWords));
+    const t = setTimeout(syncProgress, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unknownWords, userKey]);
 
   const markKnown = (item: VocabItem) => {
