@@ -15,6 +15,14 @@ const normalizeGeminiResponse = (json: any) => {
 };
 
 const proxyGenerateContent = async (request: any) => {
+  const req = { ...request };
+  if (typeof req.contents === 'string') {
+    req.contents = [{ parts: [{ text: req.contents }] }];
+  } else if (Array.isArray(req.contents)) {
+    req.contents = req.contents.map((c: any) =>
+      typeof c === 'string' ? { parts: [{ text: c }] } : c
+    );
+  }
   const res = await fetch(`${SUPABASE_URL}/functions/v1/gemini-proxy`, {
     method: 'POST',
     headers: {
@@ -22,7 +30,7 @@ const proxyGenerateContent = async (request: any) => {
       'Authorization': `Bearer ${SUPABASE_ANON}`,
       'apikey': SUPABASE_ANON,
     },
-    body: JSON.stringify(request),
+    body: JSON.stringify(req),
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json?.error?.message || `Gemini proxy error ${res.status}`);
