@@ -147,8 +147,10 @@ const IELTSBuddy: React.FC = () => {
           proc.connect(inputAudioCtx.destination);
         },
         onmessage: async (message: any) => {
-          const audioB64 = message.serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
-          if (audioB64 && audioContextRef.current) {
+          const parts = message.serverContent?.modelTurn?.parts || [];
+          for (const part of parts) {
+            const audioB64 = part?.inlineData?.data;
+            if (!audioB64 || !audioContextRef.current) continue;
             const ctx = audioContextRef.current;
             nextStartTimeRef.current = Math.max(nextStartTimeRef.current, ctx.currentTime);
             try {

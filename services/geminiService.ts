@@ -931,7 +931,7 @@ const TTS_VOICES: Record<string, string> = {
   Hard: 'Fenrir',
 };
 
-export const generateSpeech = async (text: string, isDialogue: boolean = false, difficulty: string = "Medium"): Promise<string> => {
+export const generateSpeech = async (text: string, isDialogue: boolean = false, difficulty: string = "Medium"): Promise<{ data: string; mimeType: string }> => {
   const response = await makeAPICallWithRetry(
     () => proxyGenerateContent({
       model: "gemini-2.5-flash-preview-tts",
@@ -947,11 +947,11 @@ export const generateSpeech = async (text: string, isDialogue: boolean = false, 
     }),
     'tts'
   );
-  const data = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-  if (!data) {
+  const inline = response.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+  if (!inline?.data) {
     throw new Error('TTS returned no audio data');
   }
-  return data;
+  return { data: inline.data, mimeType: inline.mimeType || 'audio/L16;codec=pcm;rate=24000' };
 };
 
 export const getSpeakingCategories = (): {id: string, name: string, icon: string}[] => {
@@ -1141,7 +1141,12 @@ export const createLiveSpeakingSession = (callbacks: any, systemInstruction?: st
       resolve(session);
     };
     ws.onmessage = (e) => {
-      try { callbacks?.onmessage?.(JSON.parse(e.data)); } catch { /* ignore non-JSON frames */ }
+      const raw = e.data;
+      const parse = (text: string) => { try { callbacks?.onmessage?.(JSON.parse(text)); } catch { /* ignore non-JSON frames */ } };
+      if (typeof raw === 'string') parse(raw);
+      else if (raw instanceof Blob) raw.text().then(parse).catch(() => {});
+      else if (raw instanceof ArrayBuffer) parse(new TextDecoder().decode(raw));
+      else if (ArrayBuffer.isView(raw)) parse(new TextDecoder().decode(raw));
     };
     ws.onerror = (e) => { callbacks?.onerror?.(e); reject(e); };
     ws.onclose = (e) => { callbacks?.onclose?.(e); };

@@ -66,17 +66,22 @@ const SpeakingLab: React.FC = () => {
           scriptProcessor.connect(inputAudioCtx.destination);
         },
         onmessage: async (message: any) => {
-          const audioBase64 = message.serverContent?.modelTurn?.parts[0]?.inlineData?.data;
-          if (audioBase64 && audioContextRef.current) {
+          const parts = message.serverContent?.modelTurn?.parts || [];
+          for (const part of parts) {
+            const audioBase64 = part?.inlineData?.data;
+            if (!audioBase64 || !audioContextRef.current) continue;
             const ctx = audioContextRef.current;
             nextStartTimeRef.current = Math.max(nextStartTimeRef.current, ctx.currentTime);
-            const audioBuffer = await decodeAudioData(decode(audioBase64), ctx, 24000, 1);
-            const source = ctx.createBufferSource();
-            source.buffer = audioBuffer;
-            source.connect(outputNodeRef.current!);
-            source.start(nextStartTimeRef.current);
-            nextStartTimeRef.current += audioBuffer.duration;
-            sourcesRef.current.add(source);
+            try {
+              const audioBuffer = await decodeAudioData(decode(audioBase64), ctx, 24000, 1);
+              const source = ctx.createBufferSource();
+              source.buffer = audioBuffer;
+              source.connect(outputNodeRef.current!);
+              source.addEventListener('ended', () => sourcesRef.current.delete(source));
+              source.start(nextStartTimeRef.current);
+              nextStartTimeRef.current += audioBuffer.duration;
+              sourcesRef.current.add(source);
+            } catch {}
           }
           if (message.serverContent?.outputTranscription) {
             const text = message.serverContent.outputTranscription.text;

@@ -12,7 +12,7 @@ const ListeningPractice: React.FC = () => {
   const L = (ru: string, kk: string, en: string, de: string) => tr(language, ru, kk, en, de);
   const [loading, setLoading] = useState(false);
   const [task, setTask] = useState<any | null>(null);
-  const [audioBase64, setAudioBase64] = useState<string | null>(null);
+  const [audio, setAudio] = useState<{ data: string; mimeType: string } | null>(null);
   const [audioLoading, setAudioLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [answers, setAnswers] = useState<Record<number, string>>({});
@@ -26,14 +26,14 @@ const ListeningPractice: React.FC = () => {
     setLoading(true);
     setIsSubmitted(false);
     setAnswers({});
-    setAudioBase64(null);
+    setAudio(null);
     clearTextHighlight();
     try {
       const newTask = await generateListeningTask(difficulty);
       setTask(newTask);
       setAudioLoading(true);
       generateSpeech(newTask.transcript, newTask.isDialogue, difficulty)
-        .then(setAudioBase64)
+        .then(setAudio)
         .catch((e) => {
           console.error(e);
           alert(L('Не удалось сгенерировать аудио. Попробуйте еще раз.', 'Аудио жасау мүмкін болмады. Қайталап көріңіз.', 'Failed to generate audio. Please try again.', 'Audio konnte nicht erstellt werden. Bitte erneut versuchen.'));
@@ -48,18 +48,22 @@ const ListeningPractice: React.FC = () => {
   };
 
   const playAudio = async () => {
-    if (!audioBase64 || audioLoading) return;
+    if (!audio || audioLoading) return;
     if (isPlaying) {
       sourceRef.current?.stop();
       setIsPlaying(false);
       return;
     }
     if (!audioContextRef.current) {
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
+      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
     }
     const ctx = audioContextRef.current;
     if (ctx.state === 'suspended') await ctx.resume();
-    const buffer = await decodeAudioData(decode(audioBase64), ctx, 24000, 1);
+    const bytes = decode(audio.data);
+    const isPcm = /pcm|l16/i.test(audio.mimeType);
+    const buffer = isPcm
+      ? await decodeAudioData(bytes, ctx, 24000, 1)
+      : await ctx.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(ctx.destination);
