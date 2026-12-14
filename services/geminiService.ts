@@ -1,9 +1,33 @@
 
-import { GoogleGenAI, Type, Modality } from "@google/genai";
+import { Type, Modality } from "@google/genai";
 import { WritingFeedback, ReadingTask, VocabItem, SpeakingCard, ListeningTask } from "../types";
 import { FALLBACK_I18N } from "./fallbackI18n";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const SUPABASE_URL: string = (import.meta as any).env?.VITE_SUPABASE_URL || '';
+const SUPABASE_ANON: string = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || '';
+
+const normalizeGeminiResponse = (json: any) => {
+  const parts = json?.candidates?.[0]?.content?.parts || [];
+  return {
+    text: parts.filter((p: any) => p.text).map((p: any) => p.text).join(''),
+    candidates: json?.candidates,
+  };
+};
+
+const proxyGenerateContent = async (request: any) => {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/gemini-proxy`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${SUPABASE_ANON}`,
+      'apikey': SUPABASE_ANON,
+    },
+    body: JSON.stringify(request),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error?.message || `Gemini proxy error ${res.status}`);
+  return normalizeGeminiResponse(json);
+};
 
 const RATE_LIMIT_CONFIG = {
   maxRetries: 3,
@@ -90,7 +114,7 @@ const callWithModelFallback = async (
   let lastError: any;
   for (const model of models) {
     try {
-      return await makeAPICallWithRetry(() => ai.models.generateContent(buildRequest(model)), endpoint, RATE_LIMIT_CONFIG.maxRetries, timeoutMs);
+      return await makeAPICallWithRetry(() => proxyGenerateContent(buildRequest(model)), endpoint, RATE_LIMIT_CONFIG.maxRetries, timeoutMs);
     } catch (e: any) {
       lastError = e;
       console.warn(`Model ${model} failed for ${endpoint}:`, e?.message || e);
@@ -307,7 +331,7 @@ export const generateVocabTopic = async (topic: string, lang: string = 'Russian'
   try {
     const prompt = `Generate 20 advanced IELTS vocabulary words for: "${topic}". Provide short explanations in ${lang} and short examples in English. Vary difficulty from B2 to C1. JSON format.`;
     const response = await makeAPICallWithRetry(
-      () => ai.models.generateContent({
+      () => proxyGenerateContent({
         model: "gemini-3.8-flash",
         contents: prompt,
         config: {
@@ -340,7 +364,7 @@ export const generateGrammarTopic = async (topic: string, lang: string = 'Russia
   try {
     const prompt = `Explain IELTS Grammar topic: "${topic}". Provide 3 key rules. Write rule titles in English, explanations in ${lang}, examples in English. JSON format.`;
     const response = await makeAPICallWithRetry(
-      () => ai.models.generateContent({
+      () => proxyGenerateContent({
         model: "gemini-3.8-flash",
         contents: prompt,
         config: {
@@ -565,7 +589,7 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
 
   try {
     const response = await makeAPICallWithRetry(
-      () => ai.models.generateContent({
+      () => proxyGenerateContent({
         model: "gemini-3.8-flash",
         contents: prompt,
         config: {
@@ -609,7 +633,7 @@ export const getWritingFeedback = async (essay: string, task: string, lang: stri
 
   try {
     const response = await makeAPICallWithRetry(
-      () => ai.models.generateContent({
+      () => proxyGenerateContent({
         model: "gemini-3.8-flash",
         contents: prompt,
         config: {
@@ -646,7 +670,7 @@ export const getWritingFeedback = async (essay: string, task: string, lang: stri
     console.warn('Pro model failed, trying flash model:', error.message);
     try {
       const response = await makeAPICallWithRetry(
-        () => ai.models.generateContent({
+        () => proxyGenerateContent({
           model: "gemini-3.8-flash",
           contents: prompt,
           config: {
@@ -901,7 +925,7 @@ const TTS_VOICES: Record<string, string> = {
 
 export const generateSpeech = async (text: string, isDialogue: boolean = false, difficulty: string = "Medium"): Promise<string> => {
   const response = await makeAPICallWithRetry(
-    () => ai.models.generateContent({
+    () => proxyGenerateContent({
       model: "gemini-2.5-flash-preview-tts",
       contents: [{ parts: [{ text }] }],
       config: {
@@ -979,7 +1003,7 @@ export const generateSpeakingCard = async (): Promise<SpeakingCard> => {
     const prompt = `Generate an IELTS Speaking Cue Card with this topic: "${randomTopic}". Return ONLY JSON with topic, category, and prompts array (3-4 questions).`;
     
     const response = await makeAPICallWithRetry(
-      () => ai.models.generateContent({
+      () => proxyGenerateContent({
         model: "gemini-3.8-flash",
         contents: [{ parts: [{ text: prompt }] }],
       }),
@@ -1072,13 +1096,46 @@ export const getReadingAnalysis = async (score: number, total: number, passage: 
 };
 
 export const createLiveSpeakingSession = (callbacks: any, systemInstruction?: string) => {
-  return ai.live.connect({
-    model: 'gemini-2.5-flash-native-audio-preview-09-2025',
-    callbacks,
-    config: {
-      responseModalities: [Modality.AUDIO],
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } } },
-      systemInstruction: systemInstruction || 'You are an IELTS examiner. Be strict and professional. If the student uses templates, call it out.',
-    }
+  return new Promise((resolve, reject) => {
+    const wsBase = SUPABASE_URL.replace(/^http/, 'ws');
+    const ws = new WebSocket(`${wsBase}/functions/v1/gemini-live?apikey=${encodeURIComponent(SUPABASE_ANON)}`);
+
+    const session = {
+      sendRealtimeInput: (params: any) => {
+        const rt: any = {};
+        if (params.media) {
+          const blobs = Array.isArray(params.media) ? params.media : [params.media];
+          rt.mediaChunks = blobs.map((b: any) => ({ data: b.data, mimeType: b.mimeType }));
+        }
+        if (params.audio) rt.audio = { data: params.audio.data, mimeType: params.audio.mimeType };
+        if (params.text) rt.text = params.text;
+        if (Object.keys(rt).length) ws.send(JSON.stringify({ realtimeInput: rt }));
+      },
+      close: () => ws.close(),
+    };
+
+    ws.onopen = () => {
+      ws.send(JSON.stringify({
+        setup: {
+          model: 'models/gemini-2.5-flash-native-audio-preview-09-2025',
+          generationConfig: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } } },
+          },
+          systemInstruction: {
+            parts: [{ text: systemInstruction || 'You are an IELTS examiner. Be strict and professional. If the student uses templates, call it out.' }],
+          },
+          inputAudioTranscription: {},
+          outputAudioTranscription: {},
+        },
+      }));
+      callbacks?.onopen?.();
+      resolve(session);
+    };
+    ws.onmessage = (e) => {
+      try { callbacks?.onmessage?.(JSON.parse(e.data)); } catch { /* ignore non-JSON frames */ }
+    };
+    ws.onerror = (e) => { callbacks?.onerror?.(e); reject(e); };
+    ws.onclose = (e) => { callbacks?.onclose?.(e); };
   });
 };
