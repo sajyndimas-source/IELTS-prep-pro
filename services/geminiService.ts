@@ -369,19 +369,100 @@ export const generateGrammarTopic = async (topic: string, lang: string = 'Russia
   return localizeFallback(pickFallback(FALLBACK_GRAMMAR, topic), 'g', topic, lang);
 };
 
+const W1_TOPICS = [
+  'daily time spent on social media by age group',
+  'number of international students in three countries',
+  'monthly rainfall in four cities',
+  'electricity production by source',
+  'online shopping spending per household',
+  'museum visitor numbers over a decade',
+  'weekly hours worked in different sectors',
+  'house prices in five neighbourhoods',
+  'passenger numbers on three train lines',
+  'recycling rates in European countries',
+  'smartphone ownership by age group',
+  'coffee consumption per capita',
+  'tourist arrivals by region',
+  'car sales by fuel type',
+  'internet usage in rural vs urban areas',
+  'library book loans over five years',
+  'percentage of adults with university degrees',
+  'water usage by household type',
+  'cinema ticket sales by genre',
+  'fast food market share by chain'
+];
+
+const W1_FALLBACKS = [
+  {
+    title: 'Visitor numbers to three London museums',
+    prompt: 'The chart below shows the number of visitors to three museums in London from 2000 to 2020.',
+    chartType: 'bar',
+    xLabels: ['2000', '2005', '2010', '2015', '2020'],
+    series: [
+      { name: 'British Museum', values: [4.2, 4.8, 5.5, 6.1, 6.8] },
+      { name: 'National Gallery', values: [3.5, 4.1, 4.6, 5.0, 5.4] },
+      { name: 'Tate Modern', values: [1.2, 2.0, 2.9, 3.8, 4.5] }
+    ]
+  },
+  {
+    title: 'Daily internet usage by age group',
+    prompt: 'The line graph below shows the average number of hours per day spent online by three age groups between 2010 and 2020.',
+    chartType: 'line',
+    xLabels: ['2010', '2012', '2014', '2016', '2018', '2020'],
+    series: [
+      { name: '18-24', values: [3.1, 3.8, 4.5, 5.1, 5.6, 6.0] },
+      { name: '25-44', values: [2.2, 2.7, 3.1, 3.6, 4.0, 4.4] },
+      { name: '45+', values: [1.1, 1.4, 1.7, 2.0, 2.3, 2.6] }
+    ]
+  },
+  {
+    title: 'Household spending by category',
+    prompt: 'The pie chart below shows how an average household budget was spent in 2023.',
+    chartType: 'pie',
+    pieData: [
+      { name: 'Housing', value: 32 },
+      { name: 'Food', value: 18 },
+      { name: 'Transport', value: 15 },
+      { name: 'Leisure', value: 12 },
+      { name: 'Other', value: 23 }
+    ]
+  },
+  {
+    title: 'Recycling rates in selected countries',
+    prompt: 'The table below shows the percentage of household waste recycled in five European countries in 2022 and 2023.',
+    chartType: 'table',
+    columns: ['Country', '2022 (%)', '2023 (%)', 'Change'],
+    rows: [
+      ['Germany', '68', '70', '+2'],
+      ['Sweden', '49', '52', '+3'],
+      ['France', '27', '29', '+2'],
+      ['Spain', '22', '24', '+2'],
+      ['Italy', '18', '21', '+3']
+    ]
+  }
+];
+
 export const generateWritingTopic = async (taskType: string): Promise<any> => {
   if (taskType === 'Task 1') {
+    const chartType = ['line', 'bar', 'pie', 'table'][Math.floor(Math.random() * 4)];
+    const topic = W1_TOPICS[Math.floor(Math.random() * W1_TOPICS.length)];
+    const typeHint = {
+      line: 'a LINE graph showing a trend over time (xLabels = years/periods)',
+      bar: 'a BAR chart comparing categories or groups (xLabels = categories, series = the compared groups)',
+      pie: 'a PIE chart of proportions (pieData only)',
+      table: 'a TABLE of figures (columns + rows only)'
+    }[chartType];
     const prompt = `Generate ONE IELTS Academic Writing Task 1 question with REAL chart data.
-    Randomly choose ONE visual type: 'line' (trend over time), 'bar' (comparison between categories), 'pie' (proportions/percentages) or 'table' (figures in a table).
-    Pick a realistic IELTS topic (e.g. population, energy use, tourism, sales, emissions, study habits, technology adoption).
+    chartType MUST be "${chartType}" — a ${typeHint}.
+    TOPIC: "${topic}". Do not write about any other subject.
     Return JSON:
     - title: short chart title
-    - prompt: the task instruction sentence, e.g. "The line graph below shows..."
-    - chartType: "line" | "bar" | "pie" | "table"
+    - prompt: the task instruction sentence, e.g. "The ${chartType === 'line' ? 'line graph' : chartType === 'bar' ? 'bar chart' : chartType === 'pie' ? 'pie chart' : 'table'} below shows..."
+    - chartType: "${chartType}"
     - For line/bar: xLabels (4-6 time periods or categories), series (1-3 items {name, values} with same length as xLabels, realistic numbers)
     - For pie: pieData (3-5 items {name, value} percentages summing to ~100)
     - For table: columns (3-5 column headers) and rows (4-7 rows of cells)
-    IMPORTANT: fill ALL fields relevant to the chosen chartType. Data must be internally consistent and realistic.`;
+    IMPORTANT: fill ALL fields relevant to chartType "${chartType}". Data must be internally consistent and realistic.`;
 
     const isValidChart = (p: any) => {
       if (!p || !p.chartType) return false;
@@ -437,25 +518,30 @@ export const generateWritingTopic = async (taskType: string): Promise<any> => {
         'writing-topic-task1'
       );
       const parsed = JSON.parse(response.text);
-      if (isValidChart(parsed)) return parsed;
+      if (parsed?.chartType === chartType && isValidChart(parsed)) return parsed;
       } catch (error: any) {
         console.error('Task 1 topic generation error:', error);
       }
     }
-    return {
-      title: 'Visitor numbers to three London museums',
-      prompt: 'The chart below shows the number of visitors to three museums in London from 2000 to 2020.',
-      chartType: 'bar',
-      xLabels: ['2000', '2005', '2010', '2015', '2020'],
-      series: [
-        { name: 'British Museum', values: [4.2, 4.8, 5.5, 6.1, 6.8] },
-        { name: 'National Gallery', values: [3.5, 4.1, 4.6, 5.0, 5.4] },
-        { name: 'Tate Modern', values: [1.2, 2.0, 2.9, 3.8, 4.5] }
-      ]
-    };
+    return W1_FALLBACKS[Math.floor(Math.random() * W1_FALLBACKS.length)];
   }
 
-  const prompt = `Generate ONE specific IELTS Writing Task 2 question. Topic: common IELTS theme (education, technology, environment, health, society, work). Return JSON with title and prompt. The prompt must be a full question asking to discuss both views or give opinion.`;
+  const W2_TOPICS = [
+    'the impact of social media on teenagers',
+    'whether university education should be free',
+    'the benefits and drawbacks of remote work',
+    'how cities can reduce traffic congestion',
+    'whether governments should ban single-use plastics',
+    'the role of sports in society',
+    'whether children should learn a second language at primary school',
+    'the effects of fast food on public health',
+    'whether technology makes people less sociable',
+    'the importance of protecting endangered animals',
+    'whether arts and music should be compulsory in school',
+    'the advantages and disadvantages of studying abroad'
+  ];
+  const w2Topic = W2_TOPICS[Math.floor(Math.random() * W2_TOPICS.length)];
+  const prompt = `Generate ONE specific IELTS Writing Task 2 question about: "${w2Topic}". Return JSON with title and prompt. The prompt must be a full question asking to discuss both views or give opinion. Do NOT write about any other topic.`;
 
   try {
     const response = await makeAPICallWithRetry(
