@@ -158,39 +158,44 @@ const DiagnosticTest: React.FC = () => {
 };
 
 const ReadingExam: React.FC<{ onDone: (d: any) => void; theme: string; language: any; L: any }> = ({ onDone, theme, language, L }) => {
-  const [tasks, setTasks] = useState<ReadingTask[] | null>(null);
+  const [subs, setSubs] = useState<(ReadingTask | null)[]>([null, null, null]);
   const [sub, setSub] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [genStep, setGenStep] = useState(0);
+  const [genError, setGenError] = useState(false);
+  const t = subs[sub];
 
   useEffect(() => {
+    if (subs[sub] || genError) return;
     let cancelled = false;
-    (async () => {
-      const out: ReadingTask[] = [];
-      for (const s of [1, 2, 3]) {
-        if (cancelled) return;
-        setGenStep(s);
-        out.push(await generateReadingTask(s));
-      }
-      if (!cancelled) setTasks(out);
-    })();
+    generateReadingTask(sub + 1)
+      .then(task => { if (!cancelled) setSubs(prev => { const n = [...prev]; n[sub] = task; return n; }); })
+      .catch(() => { if (!cancelled) setGenError(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [sub, subs, genError]);
+
+  const retry = () => { setGenError(false); setSubs(prev => { const n = [...prev]; n[sub] = null; return n; }); };
 
   const finish = useCallback(() => {
-    if (!tasks) return;
     let correct = 0, total = 0;
-    tasks.forEach((t, si) => t.questions.forEach((q) => {
+    subs.forEach((t, si) => t?.questions.forEach((q) => {
       total++;
       if (isQCorrect(q, answers[`${si}-${q.id}`])) correct++;
     }));
-    onDone({ correct, total, band: bandFromRaw(correct, total), type: 'objective' });
-  }, [tasks, answers, onDone]);
+    onDone({ correct, total, band: bandFromRaw(correct, total || 1), type: 'objective' });
+  }, [subs, answers, onDone]);
 
-  if (!tasks) return <Loading text={L(`Генерация текста секции ${genStep}...`, `${genStep}-бөлім мәтіні жасалуда...`, `Generating section ${genStep} text...`, `Text für Abschnitt ${genStep} wird erstellt...`)} theme={theme} />;
+  if (!t) {
+    if (genError) return (
+      <div className="text-center py-20">
+        <p className="font-bold mb-4">{L('Не удалось загрузить секцию. Попробуйте ещё раз.', 'Бөлімді жүктеу мүмкін болмады. Қайталап көріңіз.', 'Failed to load the section. Please try again.', 'Abschnitt konnte nicht geladen werden. Bitte erneut versuchen.')}</p>
+        <button onClick={retry} className="bg-blue-600 text-white px-8 py-3 rounded-xl font-black">{L('Повторить', 'Қайталау', 'Retry', 'Erneut versuchen')}</button>
+      </div>
+    );
+    return <Loading text={L(`Генерация текста секции ${sub + 1}...`, `${sub + 1}-бөлім мәтіні жасалуда...`, `Generating section ${sub + 1} text...`, `Text für Abschnitt ${sub + 1} wird erstellt...`)} theme={theme} />;
+  }
 
-  const t = tasks[sub];
-  const offset = sub === 0 ? 0 : sub === 1 ? tasks[0].questions.length : tasks[0].questions.length + tasks[1].questions.length;
+  const prevCount = subs.slice(0, sub).reduce((n, s) => n + (s?.questions.length || 0), 0);
+  const offset = prevCount;
 
   return (
     <div>
@@ -221,26 +226,26 @@ const ReadingExam: React.FC<{ onDone: (d: any) => void; theme: string; language:
   );
 };
 
+const DIFFS = ['Easy', 'Medium', 'Hard'];
+
 const ListeningExam: React.FC<{ onDone: (d: any) => void; theme: string; language: any; L: any }> = ({ onDone, theme, language, L }) => {
-  const [tasks, setTasks] = useState<ListeningTask[] | null>(null);
+  const [subs, setSubs] = useState<(ListeningTask | null)[]>([null, null, null]);
   const [sub, setSub] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [genStep, setGenStep] = useState(0);
+  const [genError, setGenError] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const t = subs[sub];
 
   useEffect(() => {
+    if (subs[sub] || genError) return;
     let cancelled = false;
-    (async () => {
-      const out: ListeningTask[] = [];
-      for (const d of ['Easy', 'Medium', 'Hard']) {
-        if (cancelled) return;
-        setGenStep(out.length + 1);
-        out.push(await generateListeningTask(d));
-      }
-      if (!cancelled) setTasks(out);
-    })();
+    generateListeningTask(DIFFS[sub])
+      .then(task => { if (!cancelled) setSubs(prev => { const n = [...prev]; n[sub] = task; return n; }); })
+      .catch(() => { if (!cancelled) setGenError(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [sub, subs, genError]);
+
+  const retry = () => { setGenError(false); setSubs(prev => { const n = [...prev]; n[sub] = null; return n; }); };
 
   const playSection = (t: ListeningTask) => {
     if (!('speechSynthesis' in window)) return;
@@ -254,19 +259,25 @@ const ListeningExam: React.FC<{ onDone: (d: any) => void; theme: string; languag
   useEffect(() => () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); }, []);
 
   const finish = useCallback(() => {
-    if (!tasks) return;
     let correct = 0, total = 0;
-    tasks.forEach((t, si) => t.questions.forEach((q) => {
+    subs.forEach((t, si) => t?.questions.forEach((q) => {
       total++;
       if (isQCorrect(q, answers[`${si}-${q.id}`])) correct++;
     }));
-    onDone({ correct, total, band: bandFromRaw(correct, total), type: 'objective' });
-  }, [tasks, answers, onDone]);
+    onDone({ correct, total, band: bandFromRaw(correct, total || 1), type: 'objective' });
+  }, [subs, answers, onDone]);
 
-  if (!tasks) return <Loading text={L(`Генерация Listening секции ${genStep}...`, `${genStep}-бөлім жасалуда...`, `Generating Listening section ${genStep}...`, `Listening-Abschnitt ${genStep} wird erstellt...`)} theme={theme} />;
+  if (!t) {
+    if (genError) return (
+      <div className="text-center py-20">
+        <p className="font-bold mb-4">{L('Не удалось загрузить секцию. Попробуйте ещё раз.', 'Бөлімді жүктеу мүмкін болмады. Қайталап көріңіз.', 'Failed to load the section. Please try again.', 'Abschnitt konnte nicht geladen werden. Bitte erneut versuchen.')}</p>
+        <button onClick={retry} className="bg-blue-600 text-white px-8 py-3 rounded-xl font-black">{L('Повторить', 'Қайталау', 'Retry', 'Erneut versuchen')}</button>
+      </div>
+    );
+    return <Loading text={L(`Генерация Listening секции ${sub + 1}...`, `${sub + 1}-бөлім жасалуда...`, `Generating Listening section ${sub + 1}...`, `Listening-Abschnitt ${sub + 1} wird erstellt...`)} theme={theme} />;
+  }
 
-  const t = tasks[sub];
-  const offset = sub === 0 ? 0 : sub === 1 ? tasks[0].questions.length : tasks[0].questions.length + tasks[1].questions.length;
+  const offset = subs.slice(0, sub).reduce((n, s) => n + (s?.questions.length || 0), 0);
 
   return (
     <div>
@@ -303,12 +314,18 @@ const WritingExam: React.FC<{ onDone: (d: any) => void; theme: string; language:
   const [e2, setE2] = useState('');
   const [checking, setChecking] = useState(false);
 
+  const [t2Loading, setT2Loading] = useState(false);
+  const ensureT2 = async () => {
+    if (t2 || t2Loading) return;
+    setT2Loading(true);
+    try { setT2(await generateWritingTopic('Task 2')); }
+    catch { setT2({ prompt: L('Не удалось получить тему. Нажмите кнопку ещё раз.', 'Тақырып алу мүмкін болмады. Қайталап көріңіз.', 'Failed to get a topic. Try again.', 'Thema konnte nicht geladen werden. Erneut versuchen.') }); }
+    finally { setT2Loading(false); }
+  };
+
   useEffect(() => {
     let c = false;
-    (async () => {
-      const [a, b] = await Promise.all([generateWritingTopic('Task 1'), generateWritingTopic('Task 2')]);
-      if (!c) { setT1(a); setT2(b); }
-    })();
+    generateWritingTopic('Task 1').then(t => { if (!c) setT1(t); }).catch(() => {});
     return () => { c = true; };
   }, []);
 
@@ -327,7 +344,7 @@ const WritingExam: React.FC<{ onDone: (d: any) => void; theme: string; language:
     }
   };
 
-  if (!t1 || !t2) return <Loading text={L('Генерация тем Writing...', 'Writing тақырыптары жасалуда...', 'Generating Writing topics...', 'Writing-Themen werden erstellt...')} theme={theme} />;
+  if (!t1) return <Loading text={L('Генерация темы Writing Task 1...', 'Task 1 тақырыбы жасалуда...', 'Generating Task 1 topic...', 'Task-1-Thema wird erstellt...')} theme={theme} />;
 
   return (
     <div>
@@ -344,11 +361,20 @@ const WritingExam: React.FC<{ onDone: (d: any) => void; theme: string; language:
         </div>
         <div className={`rounded-3xl border p-6 ${theme === 'dark' ? 'bg-[#1e293b] border-slate-800' : 'bg-white border-slate-200'}`}>
           <p className="text-[10px] font-black text-purple-500 uppercase tracking-widest mb-2">Task 2 · {L('250+ слов', '250+ сөз', '250+ words', '250+ Wörter')}</p>
-          <p className="font-bold text-sm mb-3">{t2.prompt}</p>
-          <textarea value={e2} onChange={(e) => setE2(e.target.value)}
-            placeholder={L('Task 2 эссе (250+ слов)...', 'Task 2 эссе (250+ сөз)...', 'Task 2 essay (250+ words)...', 'Task-2-Aufsatz (250+ Wörter)...')}
-            className={`w-full h-64 p-4 rounded-2xl border outline-none text-sm leading-relaxed resize-none ${theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} />
-          <p className="text-[10px] opacity-50 mt-1">{e2.trim().split(/\s+/).filter(Boolean).length} {L('слов', 'сөз', 'words', 'Wörter')}</p>
+          {t2 ? (
+            <>
+              <p className="font-bold text-sm mb-3">{t2.prompt}</p>
+              <textarea value={e2} onChange={(e) => setE2(e.target.value)} onFocus={ensureT2}
+                placeholder={L('Task 2 эссе (250+ слов)...', 'Task 2 эссе (250+ сөз)...', 'Task 2 essay (250+ words)...', 'Task-2-Aufsatz (250+ Wörter)...')}
+                className={`w-full h-64 p-4 rounded-2xl border outline-none text-sm leading-relaxed resize-none ${theme === 'dark' ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} />
+              <p className="text-[10px] opacity-50 mt-1">{e2.trim().split(/\s+/).filter(Boolean).length} {L('слов', 'сөз', 'words', 'Wörter')}</p>
+            </>
+          ) : (
+            <button onClick={ensureT2} disabled={t2Loading}
+              className="w-full h-64 rounded-2xl border-2 border-dashed border-purple-500/40 flex flex-col items-center justify-center gap-2 text-purple-500 font-black hover:bg-purple-500/10 transition-all">
+              {t2Loading ? '⏳' : '✨'} {t2Loading ? L('Генерация темы...', 'Тақырып жасалуда...', 'Generating topic...', 'Thema wird erstellt...') : L('Получить тему Task 2', 'Task 2 тақырыбын алу', 'Get Task 2 topic', 'Task-2-Thema holen')}
+            </button>
+          )}
         </div>
       </div>
       <div className="flex justify-center mt-6">
