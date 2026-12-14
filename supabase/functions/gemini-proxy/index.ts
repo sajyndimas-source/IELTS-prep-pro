@@ -12,9 +12,9 @@ const ALLOWED_MODELS = new Set([
 
 // Gemini model -> Groq fallback model
 const GROQ_MODEL_MAP: Record<string, string> = {
-  'gemini-3.8-flash': 'llama-3.3-70b-versatile',
-  'gemini-3.5-flash-lite': 'llama-3.1-8b-instant',
-  'gemini-3.5-flash': 'llama-3.3-70b-versatile',
+  'gemini-3.8-flash': 'openai/gpt-oss-120b',
+  'gemini-3.5-flash-lite': 'openai/gpt-oss-20b',
+  'gemini-3.5-flash': 'openai/gpt-oss-120b',
 };
 
 const CORS = {
